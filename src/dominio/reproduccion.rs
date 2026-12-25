@@ -1,0 +1,15 @@
+use chrono::{DateTime, Utc};
+
+#[derive(Debug, PartialEq, Clone)]
+pub struct Reproduccion{
+    fecha:DateTime<Utc>,
+    ms_reproducidos:u64,
+    cancion:String,
+    artista:String,
+}
+impl Reproduccion{
+    pub fn new(fecha:DateTime<Utc>,
+        ms_reproducidos:u64, cancion:String,artista:String)-> Self{
+        Reproduccion { fecha, ms_reproducidos, cancion, artista }
+    }
+}
