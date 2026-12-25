@@ -1,27 +1,27 @@
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
-
 use crate::dominio::reproduccion::Reproduccion;
 
 #[derive(Deserialize)]
-struct RegistroSpotify{
-    ts:DateTime<Utc>,
-    ms_played:u64,
-    master_metadata_track_name:Option<String>,
-    master_metadata_album_artist_name:Option<String>,
+struct RegistroSpotify {
+    ts: DateTime<Utc>,
+    ms_played: u64,
+    master_metadata_track_name: Option<String>,
+    master_metadata_album_artist_name: Option<String>,
 }
-pub fn importar(json:&str)->Result<Vec<Reproduccion>, serde_json::Error>{
-    let registros:Vec<RegistroSpotify> = serde_json::from_str(json)?;
+pub fn importar(json: &str) -> Result<Vec<Reproduccion>, serde_json::Error> {
+    let registros: Vec<RegistroSpotify> = serde_json::from_str(json)?;
 
     let reproducciones = registros
         .into_iter()
-        .filter_map(|r|{
+        .filter_map(|r| {
             let cancion = r.master_metadata_track_name?;
             let artista = r.master_metadata_album_artist_name?;
             Some(Reproduccion::new(r.ts, r.ms_played, cancion, artista))
-        }).collect();
-        Ok(reproducciones)
+        })
+        .collect();
+    Ok(reproducciones)
 }
 
 #[cfg(test)]

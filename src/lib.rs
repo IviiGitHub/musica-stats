@@ -5,7 +5,6 @@ pub fn add(left: u64, right: u64) -> u64 {
 pub mod dominio;
 pub mod importadores;
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
