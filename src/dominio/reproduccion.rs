@@ -24,4 +24,7 @@ impl Reproduccion {
     pub fn artista(&self) -> &str {
         &self.artista
     }
+    pub fn ms_reproducidos(&self) -> u64 {
+        self.ms_reproducidos
+    }
 }

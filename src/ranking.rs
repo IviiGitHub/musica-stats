@@ -1,15 +1,27 @@
 use crate::dominio::reproduccion::Reproduccion;
 use std::collections::HashMap;
 
-pub fn top_artistas(reproducciones: &[Reproduccion], n: usize) -> Vec<(String, u32)> {
+pub fn top_artistas(reproducciones: &[Reproduccion], n: usize) -> Vec<(String, u64)> {
+    top_por(reproducciones, n, |_| 1)
+}
+
+fn top_por(
+    reproducciones: &[Reproduccion],
+    n: usize,
+    valor: impl Fn(&Reproduccion) -> u64,
+) -> Vec<(String, u64)> {
     let mut conteo = HashMap::new();
     for r in reproducciones {
-        *conteo.entry(r.artista().to_string()).or_insert(0) += 1;
+        *conteo.entry(r.artista().to_string()).or_insert(0) += valor(r);
     }
-    let mut ranking: Vec<(String, u32)> = conteo.into_iter().collect();
+    let mut ranking: Vec<(String, u64)> = conteo.into_iter().collect();
     ranking.sort_by(|a, b| a.1.cmp(&b.1).reverse().then_with(|| a.0.cmp(&b.0)));
     ranking.truncate(n);
     ranking
+}
+
+pub fn top_artistas_por_tiempo(reproducciones: &[Reproduccion], n: usize) -> Vec<(String, u64)> {
+    top_por(reproducciones, n, |r| r.ms_reproducidos())
 }
 
 #[cfg(test)]
@@ -46,5 +58,33 @@ mod tests {
         ];
 
         assert_eq!(top_artistas(&datos, 3), esperado);
+    }
+
+    #[test]
+    fn ordena_por_tiempo_escuchado() {
+        let repro = |artista: &str, ms| {
+            Reproduccion::new(
+                chrono::Utc::now(),
+                ms,
+                "tema".to_string(),
+                artista.to_string(),
+            )
+        };
+        let historial = [
+            repro("Charly", 3000),
+            repro("Soda Stereo", 200000),
+            repro("Charly", 4000),
+            repro("Charly", 2000),
+        ];
+
+        let top = top_artistas_por_tiempo(&historial, 2);
+
+        assert_eq!(
+            top,
+            vec![
+                ("Soda Stereo".to_string(), 200000),
+                ("Charly".to_string(), 9000)
+            ]
+        );
     }
 }
