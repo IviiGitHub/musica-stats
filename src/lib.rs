@@ -6,6 +6,7 @@ pub mod dominio;
 pub mod importadores;
 pub mod ranking;
 pub mod repositorio;
+pub mod schema;
 
 #[cfg(test)]
 mod tests {

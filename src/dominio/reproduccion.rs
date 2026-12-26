@@ -27,4 +27,10 @@ impl Reproduccion {
     pub fn ms_reproducidos(&self) -> u64 {
         self.ms_reproducidos
     }
+    pub fn fecha(&self) -> DateTime<Utc> {
+        self.fecha
+    }
+    pub fn cancion(&self) -> &str {
+        &self.cancion
+    }
 }
