@@ -1,7 +1,7 @@
+use crate::{dominio::reproduccion::Reproduccion, importadores::error::ErrorImportacion};
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
-
-use crate::dominio::reproduccion::Reproduccion;
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct RegistroSpotify {
@@ -23,6 +23,11 @@ pub fn importar(json: &str) -> Result<Vec<Reproduccion>, serde_json::Error> {
         .collect();
     Ok(reproducciones)
 }
+pub fn importar_archivo(ruta: &Path) -> Result<Vec<Reproduccion>, ErrorImportacion> {
+    let texto = std::fs::read_to_string(ruta)?;
+    let reproducciones = importar(&texto)?;
+    Ok(reproducciones)
+}
 
 #[cfg(test)]
 mod tests {
@@ -40,5 +45,20 @@ mod tests {
         let reproducciones = importar(json).unwrap();
 
         assert_eq!(reproducciones.len(), 1);
+    }
+
+    #[test]
+    fn archivo_inexistente_da_error_de_lectura() {
+        let resultado = importar_archivo(Path::new("no_existe.json"));
+        assert!(matches!(resultado, Err(ErrorImportacion::Lectura(_))));
+    }
+
+    #[test]
+    fn json_roto_da_error_de_formato() {
+        let ruta = std::env::temp_dir().join("musica_stats_roto.json");
+        std::fs::write(&ruta, "esto no es json").unwrap();
+
+        let resultado = importar_archivo(&ruta);
+        assert!(matches!(resultado, Err(ErrorImportacion::Formato(_))));
     }
 }
