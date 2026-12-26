@@ -1,11 +1,11 @@
 use musica_stats::importadores::spotify::importar_carpeta;
 use musica_stats::ranking::{top_artistas, top_artistas_por_tiempo};
+use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use std::path::Path;
 
 fn main() {
-    let ruta = Path::new("datos");
-
-    let reproducciones = match importar_carpeta(ruta) {
+    // A. leer los archivos JSON
+    let reproducciones = match importar_carpeta(Path::new("datos")) {
         Ok(r) => r,
         Err(e) => {
             println!("No se pudo importar: {:?}", e);
@@ -13,13 +13,38 @@ fn main() {
         }
     };
 
+    // B. abrir la base de datos
+    let mut repo = match RepositorioSqlite::abrir("datos/musica.db") {
+        Ok(r) => r,
+        Err(e) => {
+            println!("No se pudo abrir la base: {:?}", e);
+            return;
+        }
+    };
+
+    // C. meter en la base lo que leímos
+    if let Err(e) = repo.guardar(reproducciones) {
+        println!("No se pudo guardar: {:?}", e);
+        return;
+    }
+
+    // D. leer todo lo que hay en la base
+    let historial = match repo.cargar() {
+        Ok(h) => h,
+        Err(e) => {
+            println!("No se pudo cargar: {:?}", e);
+            return;
+        }
+    };
+
+    // E. mostrar los rankings
     println!("Top 5 por cantidad:");
-    for (artista, veces) in top_artistas(&reproducciones, 5) {
+    for (artista, veces) in top_artistas(&historial, 5) {
         println!("  {}: {} reproducciones", artista, veces);
     }
 
     println!("Top 5 por tiempo:");
-    for (artista, ms_totales) in top_artistas_por_tiempo(&reproducciones, 5) {
-        println!("  {}: {} minutos", artista, ms_totales / 60_000);
+    for (artista, ms) in top_artistas_por_tiempo(&historial, 5) {
+        println!("  {}: {} minutos", artista, ms / 60_000);
     }
 }
