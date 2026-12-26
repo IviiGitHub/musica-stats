@@ -11,14 +11,13 @@ impl Repositorio for RepositorioMemoria {
         &self.reproducciones
     }
     fn guardar(&mut self, nuevas: Vec<Reproduccion>) {
-        for r in nuevas{
-            if !self.reproducciones.contains(&r){
+        for r in nuevas {
+            if !self.reproducciones.contains(&r) {
                 self.reproducciones.push(r);
             }
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -41,9 +40,6 @@ mod tests {
         repo.guardar(vec![escucha("A"), escucha("B")]);
         repo.guardar(vec![escucha("B"), escucha("C")]);
 
-        assert_eq!(
-            repo.cargar(),
-            [escucha("A"), escucha("B"), escucha("C")]
-        );
+        assert_eq!(repo.cargar(), [escucha("A"), escucha("B"), escucha("C")]);
     }
 }
