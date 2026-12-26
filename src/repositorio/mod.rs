@@ -1,7 +1,10 @@
-use crate::dominio::reproduccion::Reproduccion;
+pub mod error;
+pub mod filas;
 pub mod memoria;
 
+use crate::{dominio::reproduccion::Reproduccion, repositorio::error::ErrorRepositorio};
+
 pub trait Repositorio {
-    fn guardar(&mut self, nuevas: Vec<Reproduccion>);
-    fn cargar(&self) -> &[Reproduccion];
+    fn guardar(&mut self, nuevas: Vec<Reproduccion>) -> Result<(), ErrorRepositorio>;
+    fn cargar(&mut self) -> Result<Vec<Reproduccion>, ErrorRepositorio>;
 }

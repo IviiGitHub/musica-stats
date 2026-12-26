@@ -1,5 +1,6 @@
 use crate::dominio::reproduccion::Reproduccion;
 use crate::repositorio::Repositorio;
+use crate::repositorio::error::ErrorRepositorio;
 
 #[derive(Default)]
 pub struct RepositorioMemoria {
@@ -7,15 +8,16 @@ pub struct RepositorioMemoria {
 }
 
 impl Repositorio for RepositorioMemoria {
-    fn cargar(&self) -> &[Reproduccion] {
-        &self.reproducciones
+    fn cargar(&mut self) -> Result<Vec<Reproduccion>, ErrorRepositorio> {
+    Ok(self.reproducciones.clone())
     }
-    fn guardar(&mut self, nuevas: Vec<Reproduccion>) {
+    fn guardar(&mut self, nuevas: Vec<Reproduccion>)->Result<(), ErrorRepositorio>{
         for r in nuevas {
             if !self.reproducciones.contains(&r) {
                 self.reproducciones.push(r);
             }
         }
+    Ok(())
     }
 }
 
@@ -40,6 +42,6 @@ mod tests {
         repo.guardar(vec![escucha("A"), escucha("B")]);
         repo.guardar(vec![escucha("B"), escucha("C")]);
 
-        assert_eq!(repo.cargar(), [escucha("A"), escucha("B"), escucha("C")]);
+        assert_eq!(repo.cargar().unwrap(), [escucha("A"), escucha("B"), escucha("C")]);
     }
 }
