@@ -1,6 +1,7 @@
 pub mod error;
 pub mod filas;
 pub mod memoria;
+pub mod sqlite;
 
 use crate::{dominio::reproduccion::Reproduccion, repositorio::error::ErrorRepositorio};
 
