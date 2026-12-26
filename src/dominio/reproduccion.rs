@@ -21,4 +21,7 @@ impl Reproduccion {
             artista,
         }
     }
+    pub fn artista(&self) -> &str {
+        &self.artista
+    }
 }
