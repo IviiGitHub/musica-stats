@@ -29,6 +29,17 @@ pub fn importar_archivo(ruta: &Path) -> Result<Vec<Reproduccion>, ErrorImportaci
     Ok(reproducciones)
 }
 
+pub fn importar_carpeta(carpeta: &Path) -> Result<Vec<Reproduccion>, ErrorImportacion> {
+    let mut todas = Vec::new();
+    for entrada in std::fs::read_dir(carpeta)? {
+        let ruta = entrada?.path();
+        if ruta.extension() == Some("json".as_ref()) {
+            todas.extend(importar_archivo(&ruta)?);
+        }
+    }
+    Ok(todas)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,5 +71,22 @@ mod tests {
 
         let resultado = importar_archivo(&ruta);
         assert!(matches!(resultado, Err(ErrorImportacion::Formato(_))));
+    }
+
+    #[test]
+    fn importa_todos_los_json_de_una_carpeta() {
+        let carpeta = std::env::temp_dir().join("musica_stats_carpeta");
+        std::fs::create_dir_all(&carpeta).unwrap();
+
+        let registro = r#"[{"ts":"2025-01-01T12:00:00Z","ms_played":1000,
+        "master_metadata_track_name":"Tema",
+        "master_metadata_album_artist_name":"Artista"}]"#;
+        std::fs::write(carpeta.join("uno.json"), registro).unwrap();
+        std::fs::write(carpeta.join("dos.json"), registro).unwrap();
+        std::fs::write(carpeta.join("leeme.txt"), "esto se ignora").unwrap();
+
+        let reproducciones = importar_carpeta(&carpeta).unwrap();
+
+        assert_eq!(reproducciones.len(), 2);
     }
 }
