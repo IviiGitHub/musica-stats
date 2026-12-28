@@ -1,2 +1,5 @@
 /target
 /datos/
+/ui/node_modules/
+/ui/dist/
+/src-tauri/gen/
