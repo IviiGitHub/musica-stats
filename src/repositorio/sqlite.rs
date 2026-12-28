@@ -48,15 +48,17 @@ impl Repositorio for RepositorioSqlite {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dominio::contexto::Servicio;
     use chrono::DateTime;
 
     fn escucha(segundos: i64, cancion: &str) -> Reproduccion {
         Reproduccion::new(
+            Servicio::Spotify,
             DateTime::from_timestamp(segundos, 0).unwrap(),
-            1000,
             cancion.to_string(),
             "Artista".to_string(),
         )
+        .con_ms(Some(1000))
     }
 
     #[test]

@@ -24,15 +24,17 @@ impl Repositorio for RepositorioMemoria {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dominio::contexto::Servicio;
     use chrono::DateTime;
 
     fn escucha(cancion: &str) -> Reproduccion {
         Reproduccion::new(
+            Servicio::Spotify,
             DateTime::default(),
-            1000,
             cancion.to_string(),
             "Artista".to_string(),
         )
+        .con_ms(Some(1000))
     }
 
     #[test]
