@@ -49,7 +49,7 @@ fn main() {
     let anio = 2022;
     let cant = 100;
     let del_2026 = del_anio(&historial, anio);
-    println!("Top {} canciones de {}:",cant,anio);
+    println!("Top {} canciones de {}:", cant, anio);
     for ((artista, cancion), veces) in top_canciones(&del_2026, cant) {
         println!(" {} - {}: {}", artista, cancion, veces);
     }

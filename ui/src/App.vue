@@ -1,0 +1,105 @@
+<script setup>
+import { invoke } from '@tauri-apps/api/core'
+import { onMounted, ref } from 'vue'
+import Ranking from './Ranking.vue'
+
+const resumen = ref(null)
+const anio = ref(null)
+const ocupado = ref(false)
+const error = ref('')
+
+async function conEspera(tarea) {
+  ocupado.value = true
+  error.value = ''
+  try {
+    await tarea()
+  } catch (e) {
+    error.value = String(e)
+  } finally {
+    ocupado.value = false
+  }
+}
+
+async function cargar() {
+  resumen.value = await invoke('resumen', { anio: anio.value })
+}
+
+const actualizar = () => conEspera(cargar)
+const importar = () =>
+  conEspera(async () => {
+    await invoke('importar')
+    await cargar()
+  })
+
+onMounted(actualizar)
+</script>
+
+<template>
+  <main>
+    <header>
+      <h1>Música Stats</h1>
+      <div class="controles">
+        <select v-model="anio" :disabled="ocupado" @change="actualizar">
+          <option :value="null">Todos los años</option>
+          <option v-for="a in resumen?.anios" :key="a" :value="a">{{ a }}</option>
+        </select>
+        <button :disabled="ocupado" @click="importar">Importar</button>
+      </div>
+    </header>
+
+    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="ocupado">Cargando…</p>
+
+    <template v-if="resumen">
+      <p class="total">{{ resumen.total.toLocaleString('es-AR') }} reproducciones</p>
+      <p v-if="!resumen.total">No hay datos. Copiá tus JSON en datos/ y tocá Importar.</p>
+      <div v-else class="rankings">
+        <Ranking titulo="Artistas más escuchados" unidad="veces" :puestos="resumen.artistas" />
+        <Ranking titulo="Artistas por tiempo" unidad="min" :puestos="resumen.minutos" />
+        <Ranking titulo="Canciones" unidad="veces" :puestos="resumen.canciones" />
+      </div>
+    </template>
+  </main>
+</template>
+
+<style>
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  padding: 1.25rem;
+}
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.controles {
+  display: flex;
+  gap: 0.5rem;
+}
+select,
+button {
+  font: inherit;
+  padding: 0.4rem 0.8rem;
+}
+.total {
+  opacity: 0.7;
+}
+.error {
+  color: #d33;
+}
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem;
+}
+</style>
