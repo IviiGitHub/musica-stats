@@ -3,11 +3,11 @@ use chrono::Datelike;
 use std::collections::HashMap;
 
 pub fn del_anio(reproducciones: &[Reproduccion], anio: i32) -> Vec<Reproduccion> {
-    reproducciones
-        .iter()
-        .filter(|r| r.fecha().year() == anio)
-        .cloned()
-        .collect()
+    filtrar(reproducciones, |r| r.fecha().year() == anio)
+}
+
+pub fn salteadas(reproducciones: &[Reproduccion]) -> Vec<Reproduccion> {
+    filtrar(reproducciones, |r| r.contexto().salteada == Some(true))
 }
 
 pub fn top_artistas(reproducciones: &[Reproduccion], n: usize) -> Vec<(String, u64)> {
@@ -47,6 +47,17 @@ pub fn top_canciones(reproducciones: &[Reproduccion], n: usize) -> Vec<((String,
         |r| (r.artista().to_string(), r.cancion().to_string()),
         |_| 1,
     )
+}
+
+pub fn filtrar(
+    reproducciones: &[Reproduccion],
+    condicion: impl Fn(&Reproduccion) -> bool,
+) -> Vec<Reproduccion> {
+    reproducciones
+        .iter()
+        .filter(|r| condicion(r))
+        .cloned()
+        .collect()
 }
 
 #[cfg(test)]
