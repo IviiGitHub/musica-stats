@@ -25,7 +25,6 @@ fn top_por<K: Ord + std::hash::Hash>(
         *conteo.entry(clave(r)).or_insert(0) += valor(r);
     }
     let mut ranking: Vec<(K, u64)> = conteo.into_iter().collect();
-    // lo que suma cero (p. ej. sin duración informada) no entra
     ranking.retain(|(_, total)| *total > 0);
     ranking.sort_by(|a, b| a.1.cmp(&b.1).reverse().then_with(|| a.0.cmp(&b.0)));
     ranking.truncate(n);

@@ -22,8 +22,6 @@ struct RegistroSpotify {
     incognito_mode: Option<bool>,
 }
 
-// Traducciones de las palabras de Spotify al estándar de la app.
-
 fn traducir_inicio(texto: &str) -> Inicio {
     match texto {
         "clickrow" | "playbtn" => Inicio::Elegida,
@@ -35,11 +33,8 @@ fn traducir_inicio(texto: &str) -> Inicio {
 
 fn traducir_fin(texto: &str) -> Fin {
     match texto {
-        // sonó hasta el final
         "trackdone" => Fin::Completa,
-        // botón "siguiente"
         "fwdbtn" => Fin::Salteada,
-        // se cortó por otra cosa: elegir otro tema, volver atrás, cierre, error o control remoto
         "endplay"
         | "backbtn"
         | "logout"
@@ -47,16 +42,12 @@ fn traducir_fin(texto: &str) -> Fin {
         | "unexpected-exit-while-paused"
         | "remote"
         | "trackerror" => Fin::Interrumpida,
-        // "unknown", cambios entre video y audio y valores nuevos
         _ => Fin::Otro,
     }
 }
 
-// TODO (tuyo): `platform` trae texto largo (sistema, versión, modelo).
-// Empieza con: windows, android, linux, partner, unknown, cast, playstation
-// (puede venir con mayúsculas).
 fn traducir_plataforma(texto: &str) -> Plataforma {
-    let texto = texto.to_lowercase(); // "Android OS 14" → "android os 14"
+    let texto = texto.to_lowercase();
     if texto.starts_with("android") || texto.starts_with("ios") {
         Plataforma::Celular
     } else if texto.starts_with("windows")
@@ -190,7 +181,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "completar traducir_plataforma y sacar esta línea"]
     fn traduce_la_plataforma() {
         assert_eq!(
             traducir_plataforma("Android OS 14 API 34"),

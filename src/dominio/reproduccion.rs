@@ -13,7 +13,6 @@ pub struct Reproduccion {
 }
 
 impl Reproduccion {
-    /// Recibe lo que toda fuente tiene que informar. El resto se agrega con `con_*`.
     pub fn new(servicio: Servicio, fecha: DateTime<Utc>, cancion: String, artista: String) -> Self {
         Reproduccion {
             servicio,

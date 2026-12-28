@@ -1,4 +1,3 @@
--- Se recrea la tabla: el historial se vuelve a importar desde los archivos originales.
 DROP TABLE reproducciones;
 CREATE TABLE reproducciones (
     id INTEGER PRIMARY KEY NOT NULL,

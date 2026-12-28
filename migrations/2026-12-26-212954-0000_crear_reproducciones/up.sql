@@ -1,4 +1,3 @@
--- Your SQL goes here
 CREATE TABLE reproducciones (
     id INTEGER PRIMARY KEY NOT NULL,
     fecha TIMESTAMP NOT NULL,

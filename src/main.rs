@@ -4,7 +4,6 @@ use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use std::path::Path;
 
 fn main() {
-    // abrir la base
     let mut repo = match RepositorioSqlite::abrir("datos/musica.db") {
         Ok(r) => r,
         Err(e) => {
@@ -13,7 +12,6 @@ fn main() {
         }
     };
 
-    // importar los JSON solo si se pide: cargo run -- importar
     if std::env::args().any(|a| a == "importar") {
         let reproducciones = match importar_carpeta(Path::new("datos")) {
             Ok(r) => r,

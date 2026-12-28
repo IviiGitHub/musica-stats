@@ -1,5 +1,3 @@
-// Puente entre la interfaz y la librería: acá no va lógica, solo se la llama.
-
 use chrono::Datelike;
 use musica_stats::dominio::reproduccion::Reproduccion;
 use musica_stats::importadores::spotify::importar_carpeta;
@@ -10,12 +8,10 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Mutex;
 
-// Rutas de desarrollo. En el teléfono habrá que usar la carpeta de datos de la app.
 const DATOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../datos");
 const BASE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../datos/musica.db");
 const PUESTOS: usize = 10;
 
-// El historial se lee una vez de la base y queda en memoria.
 #[derive(Default)]
 struct Historial(Mutex<Option<Vec<Reproduccion>>>);
 

@@ -1,7 +1,3 @@
-//! El estándar de la app. Cada importador traduce su fuente a estos tipos,
-//! y la base los guarda como texto.
-
-// Genera el enum y su ida y vuelta a texto. Un texto desconocido cae en `$otro`.
 macro_rules! enum_de_texto {
     ($nombre:ident { $($variante:ident => $texto:literal),+ $(,)? } si_no $otro:ident) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +35,6 @@ enum_de_texto!(Plataforma {
     Otra => "otra",
 } si_no Otra);
 
-// Por qué empezó a sonar.
 enum_de_texto!(Inicio {
     Elegida => "elegida",
     Automatica => "automatica",
@@ -47,7 +42,6 @@ enum_de_texto!(Inicio {
     Otro => "otro",
 } si_no Otro);
 
-// Por qué dejó de sonar.
 enum_de_texto!(Fin {
     Completa => "completa",
     Salteada => "salteada",
@@ -55,7 +49,6 @@ enum_de_texto!(Fin {
     Otro => "otro",
 } si_no Otro);
 
-/// Datos opcionales. `None` significa que la fuente no lo informa.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Contexto {
     pub id_externo: Option<String>,
