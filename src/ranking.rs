@@ -1,5 +1,14 @@
 use crate::dominio::reproduccion::Reproduccion;
+use chrono::Datelike;
 use std::collections::HashMap;
+
+pub fn del_anio(reproducciones: &[Reproduccion], anio: i32) -> Vec<Reproduccion> {
+    reproducciones
+        .iter()
+        .filter(|r| r.fecha().year() == anio)
+        .cloned()
+        .collect()
+}
 
 pub fn top_artistas(reproducciones: &[Reproduccion], n: usize) -> Vec<(String, u64)> {
     top_por(reproducciones, n, |r| r.artista().to_string(), |_| 1)
@@ -121,5 +130,24 @@ mod tests {
                 (("A".to_string(), "Intro".to_string()), 1),
             ]
         );
+    }
+    #[test]
+    fn del_anio_deja_solo_las_de_ese_anio() {
+        let tema = |fecha: &str| {
+            Reproduccion::new(
+                fecha.parse().unwrap(),
+                1000,
+                "Tema".to_string(),
+                "A".to_string(),
+            )
+        };
+        let historial = [
+            tema("2024-12-31T23:59:59Z"),
+            tema("2025-01-01T00:00:00Z"),
+            tema("2025-06-15T12:00:00Z"),
+            tema("2026-01-01T00:00:00Z"),
+        ];
+
+        assert_eq!(del_anio(&historial, 2025), historial[1..3]);
     }
 }
