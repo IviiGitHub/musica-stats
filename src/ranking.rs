@@ -60,6 +60,14 @@ pub fn filtrar(
         .collect()
 }
 
+pub fn total_minutos(reproducciones: &[Reproduccion]) -> u64 {
+    reproducciones
+        .iter()
+        .filter_map(|r| r.ms_reproducidos())
+        .sum::<u64>()
+        / 60_000
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

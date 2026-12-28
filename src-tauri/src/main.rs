@@ -1,7 +1,11 @@
 use chrono::Datelike;
+use musica_stats::dominio::contexto::Plataforma;
 use musica_stats::dominio::reproduccion::Reproduccion;
+use musica_stats::filtro::Filtro;
 use musica_stats::importadores::spotify::importar_carpeta;
-use musica_stats::ranking::{del_anio, top_artistas, top_artistas_por_tiempo, top_canciones};
+use musica_stats::ranking::{
+    filtrar, top_artistas, top_artistas_por_tiempo, top_canciones, total_minutos,
+};
 use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -10,7 +14,6 @@ use std::sync::Mutex;
 
 const DATOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../datos");
 const BASE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../datos/musica.db");
-const PUESTOS: usize = 10;
 
 #[derive(Default)]
 struct Historial(Mutex<Option<Vec<Reproduccion>>>);
@@ -25,6 +28,7 @@ struct Puesto {
 #[derive(Serialize)]
 struct Resumen {
     total: usize,
+    minutos_totales: u64,
     anios: Vec<i32>,
     artistas: Vec<Puesto>,
     minutos: Vec<Puesto>,
@@ -45,7 +49,13 @@ fn abrir() -> Result<RepositorioSqlite, String> {
 }
 
 #[tauri::command(async)]
-fn resumen(anio: Option<i32>, estado: tauri::State<Historial>) -> Result<Resumen, String> {
+fn resumen(
+    anio: Option<i32>,
+    plataforma: Option<String>,
+    salteadas: bool,
+    puestos: usize,
+    estado: tauri::State<Historial>,
+) -> Result<Resumen, String> {
     let mut guardado = estado.0.lock().map_err(|e| e.to_string())?;
     if guardado.is_none() {
         let cargado = abrir()?
@@ -56,27 +66,27 @@ fn resumen(anio: Option<i32>, estado: tauri::State<Historial>) -> Result<Resumen
     let todo = guardado.as_deref().unwrap_or_default();
 
     let anios: BTreeSet<i32> = todo.iter().map(|r| r.fecha().year()).collect();
-    let filtrado;
-    let elegidas = match anio {
-        Some(a) => {
-            filtrado = del_anio(todo, a);
-            &filtrado[..]
-        }
-        None => todo,
+    let filtro = Filtro {
+        anio,
+        plataforma: plataforma.as_deref().map(Plataforma::desde_texto),
+        solo_salteadas: salteadas,
     };
+    let filtrado = filtrar(todo, |r| filtro.coincide(r));
+    let elegidas = &filtrado[..];
 
     Ok(Resumen {
         total: elegidas.len(),
+        minutos_totales: total_minutos(elegidas),
         anios: anios.into_iter().rev().collect(),
-        artistas: top_artistas(elegidas, PUESTOS)
+        artistas: top_artistas(elegidas, puestos)
             .into_iter()
             .map(|(a, v)| puesto(a, None, v))
             .collect(),
-        minutos: top_artistas_por_tiempo(elegidas, PUESTOS)
+        minutos: top_artistas_por_tiempo(elegidas, puestos)
             .into_iter()
             .map(|(a, ms)| puesto(a, None, ms / 60_000))
             .collect(),
-        canciones: top_canciones(elegidas, PUESTOS)
+        canciones: top_canciones(elegidas, puestos)
             .into_iter()
             .map(|((a, c), v)| puesto(c, Some(a), v))
             .collect(),
