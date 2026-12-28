@@ -5,6 +5,9 @@ import Ranking from './Ranking.vue'
 
 const resumen = ref(null)
 const anio = ref(null)
+const plataforma = ref(null)
+const salteadas = ref(false)
+const puestos = ref(10)
 const ocupado = ref(false)
 const error = ref('')
 
@@ -21,7 +24,12 @@ async function conEspera(tarea) {
 }
 
 async function cargar() {
-  resumen.value = await invoke('resumen', { anio: anio.value })
+  resumen.value = await invoke('resumen', {
+    anio: anio.value,
+    plataforma: plataforma.value,
+    salteadas: salteadas.value,
+    puestos: puestos.value,
+  })
 }
 
 const actualizar = () => conEspera(cargar)
@@ -43,6 +51,19 @@ onMounted(actualizar)
           <option :value="null">Todos los años</option>
           <option v-for="a in resumen?.anios" :key="a" :value="a">{{ a }}</option>
         </select>
+        <select v-model="plataforma" :disabled="ocupado" @change="actualizar">
+          <option :value="null">Todos los dispositivos</option>
+          <option value="celular">Celular</option>
+          <option value="computadora">Computadora</option>
+          <option value="otra">Otros</option>
+        </select>
+        <select v-model="puestos" :disabled="ocupado" @change="actualizar">
+          <option v-for="n in [5, 10, 25, 50, 100]" :key="n" :value="n">Top {{ n }}</option>
+        </select>
+        <label>
+          <input v-model="salteadas" type="checkbox" :disabled="ocupado" @change="actualizar" />
+          Solo salteadas
+        </label>
         <button :disabled="ocupado" @click="importar">Importar</button>
       </div>
     </header>
@@ -51,8 +72,15 @@ onMounted(actualizar)
     <p v-if="ocupado">Cargando…</p>
 
     <template v-if="resumen">
-      <p class="total">{{ resumen.total.toLocaleString('es-AR') }} reproducciones</p>
-      <p v-if="!resumen.total">No hay datos. Copiá tus JSON en datos/ y tocá Importar.</p>
+      <p class="total">{{ resumen.total.toLocaleString('es-AR') }} reproducciones ·
+        {{ resumen.minutos_totales.toLocaleString('es-AR') }} minutos</p>
+      <p v-if="!resumen.total">
+        {{
+          resumen.anios.length
+            ? 'Nada coincide con esos filtros.'
+            : 'No hay datos. Copiá tus JSON en datos/ y tocá Importar.'
+        }}
+      </p>
       <div v-else class="rankings">
         <Ranking titulo="Artistas más escuchados" unidad="veces" :puestos="resumen.artistas" />
         <Ranking titulo="Artistas por tiempo" unidad="min" :puestos="resumen.minutos" />
@@ -84,6 +112,8 @@ header {
 }
 .controles {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 select,
