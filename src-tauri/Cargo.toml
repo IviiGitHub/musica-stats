@@ -12,6 +12,8 @@ chrono = "0.4"
 musica-stats = { path = ".." }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

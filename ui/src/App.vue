@@ -10,10 +10,12 @@ const salteadas = ref(false)
 const puestos = ref(10)
 const ocupado = ref(false)
 const error = ref('')
+const aviso = ref('')
 
 async function conEspera(tarea) {
   ocupado.value = true
   error.value = ''
+  aviso.value = ''
   try {
     await tarea()
   } catch (e) {
@@ -35,8 +37,13 @@ async function cargar() {
 const actualizar = () => conEspera(cargar)
 const importar = () =>
   conEspera(async () => {
-    await invoke('importar')
-    await cargar()
+    try {
+      const archivos = await invoke('importar')
+      if (archivos) aviso.value = `Archivos importados: ${archivos}`
+    } finally {
+      // si falla a la mitad, lo ya guardado se muestra igual
+      await cargar()
+    }
   })
 
 onMounted(actualizar)
@@ -69,6 +76,7 @@ onMounted(actualizar)
     </header>
 
     <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="aviso">{{ aviso }}</p>
     <p v-if="ocupado">Cargando…</p>
 
     <template v-if="resumen">
@@ -78,7 +86,7 @@ onMounted(actualizar)
         {{
           resumen.anios.length
             ? 'Nada coincide con esos filtros.'
-            : 'No hay datos. Copiá tus JSON en datos/ y tocá Importar.'
+            : 'No hay datos. Tocá Importar y elegí los JSON de tu historial.'
         }}
       </p>
       <div v-else class="rankings">
