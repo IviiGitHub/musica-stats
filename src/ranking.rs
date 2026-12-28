@@ -25,6 +25,8 @@ fn top_por<K: Ord + std::hash::Hash>(
         *conteo.entry(clave(r)).or_insert(0) += valor(r);
     }
     let mut ranking: Vec<(K, u64)> = conteo.into_iter().collect();
+    // lo que suma cero (p. ej. sin duración informada) no entra
+    ranking.retain(|(_, total)| *total > 0);
     ranking.sort_by(|a, b| a.1.cmp(&b.1).reverse().then_with(|| a.0.cmp(&b.0)));
     ranking.truncate(n);
     ranking
@@ -35,7 +37,7 @@ pub fn top_artistas_por_tiempo(reproducciones: &[Reproduccion], n: usize) -> Vec
         reproducciones,
         n,
         |r| r.artista().to_string(),
-        |r| r.ms_reproducidos(),
+        |r| r.ms_reproducidos().unwrap_or(0),
     )
 }
 
@@ -51,15 +53,17 @@ pub fn top_canciones(reproducciones: &[Reproduccion], n: usize) -> Vec<((String,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dominio::contexto::Servicio;
     use chrono::DateTime;
 
     fn escucha(artista: &str) -> Reproduccion {
         Reproduccion::new(
+            Servicio::Spotify,
             DateTime::default(),
-            1000,
             "Tema".to_string(),
             artista.to_string(),
         )
+        .con_ms(Some(1000))
     }
 
     #[test]
@@ -88,11 +92,12 @@ mod tests {
     fn ordena_por_tiempo_escuchado() {
         let repro = |artista: &str, ms| {
             Reproduccion::new(
+                Servicio::Spotify,
                 chrono::Utc::now(),
-                ms,
                 "tema".to_string(),
                 artista.to_string(),
             )
+            .con_ms(Some(ms))
         };
         let historial = [
             repro("Charly", 3000),
@@ -115,11 +120,12 @@ mod tests {
     fn separa_canciones_homonimas_de_distintos_artistas() {
         let tema = |artista: &str, cancion: &str| {
             Reproduccion::new(
+                Servicio::Spotify,
                 DateTime::default(),
-                1000,
                 cancion.to_string(),
                 artista.to_string(),
             )
+            .con_ms(Some(1000))
         };
         let historial = [tema("A", "Intro"), tema("B", "Intro"), tema("B", "Intro")];
 
@@ -135,11 +141,12 @@ mod tests {
     fn del_anio_deja_solo_las_de_ese_anio() {
         let tema = |fecha: &str| {
             Reproduccion::new(
+                Servicio::Spotify,
                 fecha.parse().unwrap(),
-                1000,
                 "Tema".to_string(),
                 "A".to_string(),
             )
+            .con_ms(Some(1000))
         };
         let historial = [
             tema("2024-12-31T23:59:59Z"),

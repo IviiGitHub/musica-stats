@@ -1,3 +1,4 @@
+use crate::dominio::contexto::{Contexto, Fin, Inicio, Plataforma, Servicio};
 use crate::{dominio::reproduccion::Reproduccion, importadores::error::ErrorImportacion};
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
@@ -9,6 +10,64 @@ struct RegistroSpotify {
     ms_played: u64,
     master_metadata_track_name: Option<String>,
     master_metadata_album_artist_name: Option<String>,
+    master_metadata_album_album_name: Option<String>,
+    spotify_track_uri: Option<String>,
+    platform: Option<String>,
+    conn_country: Option<String>,
+    reason_start: Option<String>,
+    reason_end: Option<String>,
+    shuffle: Option<bool>,
+    skipped: Option<bool>,
+    offline: Option<bool>,
+    incognito_mode: Option<bool>,
+}
+
+// Traducciones de las palabras de Spotify al estándar de la app.
+
+fn traducir_inicio(texto: &str) -> Inicio {
+    match texto {
+        "clickrow" | "playbtn" => Inicio::Elegida,
+        "trackdone" => Inicio::Automatica,
+        "fwdbtn" | "backbtn" => Inicio::Salto,
+        _ => Inicio::Otro,
+    }
+}
+
+fn traducir_fin(texto: &str) -> Fin {
+    match texto {
+        // sonó hasta el final
+        "trackdone" => Fin::Completa,
+        // botón "siguiente"
+        "fwdbtn" => Fin::Salteada,
+        // se cortó por otra cosa: elegir otro tema, volver atrás, cierre, error o control remoto
+        "endplay"
+        | "backbtn"
+        | "logout"
+        | "unexpected-exit"
+        | "unexpected-exit-while-paused"
+        | "remote"
+        | "trackerror" => Fin::Interrumpida,
+        // "unknown", cambios entre video y audio y valores nuevos
+        _ => Fin::Otro,
+    }
+}
+
+// TODO (tuyo): `platform` trae texto largo (sistema, versión, modelo).
+// Empieza con: windows, android, linux, partner, unknown, cast, playstation
+// (puede venir con mayúsculas).
+fn traducir_plataforma(texto: &str) -> Plataforma {
+    let texto = texto.to_lowercase(); // "Android OS 14" → "android os 14"
+    if texto.starts_with("android") || texto.starts_with("ios") {
+        Plataforma::Celular
+    } else if texto.starts_with("windows")
+        || texto.starts_with("linux")
+        || texto.starts_with("os x")
+        || texto.starts_with("osx")
+    {
+        Plataforma::Computadora
+    } else {
+        Plataforma::Otra
+    }
 }
 pub fn importar(json: &str) -> Result<Vec<Reproduccion>, serde_json::Error> {
     let registros: Vec<RegistroSpotify> = serde_json::from_str(json)?;
@@ -18,7 +77,23 @@ pub fn importar(json: &str) -> Result<Vec<Reproduccion>, serde_json::Error> {
         .filter_map(|r| {
             let cancion = r.master_metadata_track_name?;
             let artista = r.master_metadata_album_artist_name?;
-            Some(Reproduccion::new(r.ts, r.ms_played, cancion, artista))
+            let contexto = Contexto {
+                id_externo: r.spotify_track_uri,
+                plataforma: r.platform.as_deref().map(traducir_plataforma),
+                pais: r.conn_country,
+                inicio: r.reason_start.as_deref().map(traducir_inicio),
+                fin: r.reason_end.as_deref().map(traducir_fin),
+                aleatorio: r.shuffle,
+                salteada: r.skipped,
+                sin_conexion: r.offline,
+                privada: r.incognito_mode,
+            };
+            Some(
+                Reproduccion::new(Servicio::Spotify, r.ts, cancion, artista)
+                    .con_album(r.master_metadata_album_album_name)
+                    .con_ms(Some(r.ms_played))
+                    .con_contexto(contexto),
+            )
         })
         .collect();
     Ok(reproducciones)
@@ -88,5 +163,41 @@ mod tests {
         let reproducciones = importar_carpeta(&carpeta).unwrap();
 
         assert_eq!(reproducciones.len(), 2);
+    }
+
+    #[test]
+    fn traduce_los_campos_opcionales() {
+        let json = r#"[{"ts":"2025-01-01T12:00:00Z","ms_played":1000,
+            "master_metadata_track_name":"Tema",
+            "master_metadata_album_artist_name":"Artista",
+            "master_metadata_album_album_name":"Disco",
+            "reason_start":"clickrow","shuffle":true,"offline":null}]"#;
+
+        let r = &importar(json).unwrap()[0];
+
+        assert_eq!(r.album(), Some("Disco"));
+        assert_eq!(r.contexto().inicio, Some(Inicio::Elegida));
+        assert_eq!(r.contexto().aleatorio, Some(true));
+        assert_eq!(r.contexto().sin_conexion, None);
+    }
+
+    #[test]
+    fn traduce_el_fin() {
+        assert_eq!(traducir_fin("trackdone"), Fin::Completa);
+        assert_eq!(traducir_fin("fwdbtn"), Fin::Salteada);
+        assert_eq!(traducir_fin("endplay"), Fin::Interrumpida);
+        assert_eq!(traducir_fin("algo-nuevo"), Fin::Otro);
+    }
+
+    #[test]
+    #[ignore = "completar traducir_plataforma y sacar esta línea"]
+    fn traduce_la_plataforma() {
+        assert_eq!(
+            traducir_plataforma("Android OS 14 API 34"),
+            Plataforma::Celular
+        );
+        assert_eq!(traducir_plataforma("windows"), Plataforma::Computadora);
+        assert_eq!(traducir_plataforma("Linux x86_64"), Plataforma::Computadora);
+        assert_eq!(traducir_plataforma("cast"), Plataforma::Otra);
     }
 }
