@@ -2,7 +2,7 @@ use chrono::Datelike;
 use musica_stats::dominio::contexto::Plataforma;
 use musica_stats::dominio::reproduccion::Reproduccion;
 use musica_stats::filtro::Filtro;
-use musica_stats::importadores::spotify::importar_carpeta;
+use musica_stats::importadores::spotify;
 use musica_stats::ranking::{
     filtrar, top_artistas, top_artistas_por_tiempo, top_canciones, total_minutos,
 };
@@ -12,6 +12,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_fs::FsExt;
 
 struct Carpeta(PathBuf);
 
@@ -96,19 +98,42 @@ fn resumen(
     })
 }
 
+// Devuelve cuántos archivos se importaron; 0 si se cerró el selector.
+// El diálogo bloquea, por eso el comando es async: no puede correr en el hilo de la pantalla.
 #[tauri::command(async)]
-fn importar(estado: tauri::State<Historial>, carpeta: tauri::State<Carpeta>) -> Result<(), String> {
-    let nuevas = importar_carpeta(&carpeta.0).map_err(|e| format!("No se pudo importar: {e:?}"))?;
-    abrir(&carpeta.0)?
-        .guardar(nuevas)
-        .map_err(|e| format!("No se pudo guardar: {e:?}"))?;
-    *estado.0.lock().map_err(|e| e.to_string())? = None;
-    Ok(())
+fn importar(
+    app: tauri::AppHandle,
+    estado: tauri::State<Historial>,
+    carpeta: tauri::State<Carpeta>,
+) -> Result<usize, String> {
+    let Some(archivos) = app.dialog().file().blocking_pick_files() else {
+        return Ok(0);
+    };
+    let cantidad = archivos.len();
+    let mut repo = abrir(&carpeta.0)?;
+
+    // De a un archivo, para no tener todo el historial dos veces en memoria.
+    for (i, archivo) in archivos.into_iter().enumerate() {
+        let numero = i + 1;
+        let texto = app
+            .fs()
+            .read_to_string(archivo)
+            .map_err(|e| format!("No se pudo leer el archivo {numero}: {e}"))?;
+        let nuevas = spotify::importar(&texto).map_err(|e| {
+            format!("El archivo {numero} no es un historial de Spotify en JSON: {e}")
+        })?;
+        repo.guardar(nuevas)
+            .map_err(|e| format!("No se pudo guardar: {e:?}"))?;
+        *estado.0.lock().map_err(|e| e.to_string())? = None;
+    }
+    Ok(cantidad)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .manage(Historial::default())
         .setup(|app| {
             let carpeta = if cfg!(target_os = "android") {
