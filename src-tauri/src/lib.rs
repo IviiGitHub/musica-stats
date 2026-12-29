@@ -4,7 +4,8 @@ use musica_stats::dominio::reproduccion::Reproduccion;
 use musica_stats::filtro::Filtro;
 use musica_stats::importadores::spotify;
 use musica_stats::ranking::{
-    filtrar, top_artistas, top_artistas_por_tiempo, top_canciones, total_minutos,
+    filtrar, top_artistas, top_artistas_por_tiempo, top_canciones, top_canciones_por_tiempo,
+    total_minutos,
 };
 use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use serde::Serialize;
@@ -41,6 +42,7 @@ struct Resumen {
     artistas: Vec<Puesto>,
     minutos: Vec<Puesto>,
     canciones: Vec<Puesto>,
+    canciones_tiempo: Vec<Puesto>,
 }
 
 fn puesto(nombre: String, detalle: Option<String>, valor: u64) -> Puesto {
@@ -100,6 +102,10 @@ fn resumen(
         canciones: top_canciones(elegidas, puestos)
             .into_iter()
             .map(|((a, c), v)| puesto(c, Some(a), v))
+            .collect(),
+        canciones_tiempo: top_canciones_por_tiempo(elegidas, puestos)
+            .into_iter()
+            .map(|((a, c), ms)| puesto(c, Some(a), ms / 60_000))
             .collect(),
     })
 }
