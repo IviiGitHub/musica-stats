@@ -1,4 +1,4 @@
-use chrono::Datelike;
+use chrono::{DateTime, Datelike};
 use musica_stats::dominio::contexto::Plataforma;
 use musica_stats::dominio::reproduccion::Reproduccion;
 use musica_stats::filtro::Filtro;
@@ -74,6 +74,7 @@ fn resumen(
     anio: Option<i32>,
     plataforma: Option<String>,
     salteadas: bool,
+    desde: Option<i64>,
     puestos: usize,
     estado: tauri::State<Historial>,
     carpeta: tauri::State<Carpeta>,
@@ -92,6 +93,7 @@ fn resumen(
         anio,
         plataforma: plataforma.as_deref().map(Plataforma::desde_texto),
         solo_salteadas: salteadas,
+        desde: desde.and_then(DateTime::from_timestamp_millis),
     };
     let filtrado = filtrar(todo, |r| filtro.coincide(r));
     let elegidas = &filtrado[..];

@@ -5,6 +5,7 @@ import { numero } from './formato'
 const props = defineProps({
   resumen: { type: Object, required: true },
   filtrosActivos: { type: Number, required: true },
+  periodo: { type: String, required: true },
 })
 defineEmits(['filtros', 'limpiar'])
 
@@ -47,14 +48,16 @@ const puestos = computed(() => props.resumen[actual.value[orden.value]] ?? [])
 
   <div v-if="!puestos.length" class="vacio">
     <h2>No hay resultados</h2>
-    <p class="suave">Probá con otro año o dispositivo, o quitá filtros.</p>
+    <p class="suave">
+      {{ periodo === 'todo' ? 'Probá con otro año o dispositivo, o quitá filtros.' : 'No hay escuchas en este período.' }}
+    </p>
     <button v-if="filtrosActivos" class="principal" @click="$emit('limpiar')">Limpiar filtros</button>
   </div>
   <div v-else class="tarjeta">
     <div class="fila encabezado">
       <span class="puesto">#</span>
       <span class="nombre">{{ actual.columna }}</span>
-      <span>{{ orden === 'tiempo' ? 'Minutos' : 'Reproducciones' }}</span>
+      <span>{{ orden === 'tiempo' ? 'Minutos' : tab === 'albumes' ? 'Temas sonados' : 'Reproducciones' }}</span>
     </div>
     <ol>
       <li v-for="(p, i) in puestos" :key="`${p.nombre}|${p.detalle}`" class="fila">

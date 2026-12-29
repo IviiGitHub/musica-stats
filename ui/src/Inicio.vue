@@ -4,19 +4,21 @@ import { compacto, numero } from './formato'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
+  historial: { type: Object, required: true },
+  periodo: { type: String, required: true },
   ocupado: Boolean,
 })
 defineEmits(['importar'])
 
 const maximo = computed(() => Math.max(1, ...(props.resumen.por_anio ?? []).map((a) => a.valor)))
 const rango = computed(() => {
-  const anios = props.resumen.anios
+  const anios = props.historial.anios
   return anios.length ? `${anios.at(-1)}-${anios[0]}` : ''
 })
 </script>
 
 <template>
-  <div v-if="!resumen.total" class="vacio">
+  <div v-if="!historial.total" class="vacio">
     <h2>Todavía no hay datos</h2>
     <p class="suave">Importá tu historial de escucha para ver tus estadísticas.</p>
     <button class="principal" :disabled="ocupado" @click="$emit('importar')">
@@ -25,8 +27,20 @@ const rango = computed(() => {
   </div>
   <template v-else>
     <h1>Tu escucha</h1>
+    <div v-if="!resumen.total" class="vacio">
+      <h2>No escuchaste nada en este período</h2>
+      <p class="suave">Si escuchaste música, importá un historial más nuevo desde Ajustes.</p>
+    </div>
+    <template v-else>
     <div class="tarjeta destacada">
-      <p class="suave">Historial completo · {{ rango }}</p>
+      <p class="suave">{{
+          {
+            semana: 'Desde el lunes',
+            mes: 'Último mes',
+            trimestre: 'Últimos 3 meses',
+            todo: `Historial completo · ${rango}`,
+          }[periodo]
+        }}</p>
       <div class="totales">
         <div>
           <p class="numero">{{ numero(resumen.minutos_totales) }}</p>
@@ -53,7 +67,7 @@ const rango = computed(() => {
       </p>
     </div>
 
-    <template v-if="resumen.por_anio">
+    <template v-if="periodo === 'todo' && resumen.por_anio">
       <h2>Minutos por año</h2>
       <div class="tarjeta grafico">
         <div v-for="a in resumen.por_anio" :key="a.anio">
@@ -62,6 +76,7 @@ const rango = computed(() => {
           <small>{{ a.anio }}</small>
         </div>
       </div>
+    </template>
     </template>
   </template>
 </template>

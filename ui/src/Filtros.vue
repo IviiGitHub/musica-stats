@@ -4,6 +4,7 @@ import { reactive } from 'vue'
 const props = defineProps({
   filtros: { type: Object, required: true },
   anios: { type: Array, required: true },
+  conAnio: Boolean,
 })
 const emit = defineEmits(['aplicar', 'cerrar'])
 
@@ -28,8 +29,8 @@ function limpiar() {
         <button aria-label="Cerrar" @click="emit('cerrar')">✕</button>
       </div>
 
-      <h2>Año</h2>
-      <select v-model="borrador.anio" class="ancho" aria-label="Año">
+      <h2 v-if="conAnio">Año</h2>
+      <select v-if="conAnio" v-model="borrador.anio" class="ancho" aria-label="Año">
         <option :value="null">Todos los años</option>
         <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
       </select>
