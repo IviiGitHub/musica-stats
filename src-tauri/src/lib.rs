@@ -1,3 +1,5 @@
+mod listenbrainz;
+
 use chrono::{DateTime, Datelike, FixedOffset};
 use musica_stats::dominio::contexto::Plataforma;
 use musica_stats::dominio::reproduccion::Reproduccion;
@@ -240,6 +242,36 @@ fn importar(
     Ok(cantidad)
 }
 
+#[derive(Serialize)]
+struct Sincronizacion {
+    nuevas: usize,
+    // Segundos UTC de la escucha más reciente recibida: la próxima vez se pide desde ahí.
+    ultima: Option<i64>,
+}
+
+#[tauri::command(async)]
+fn sincronizar(
+    usuario: String,
+    desde: Option<i64>,
+    estado: tauri::State<Historial>,
+    carpeta: tauri::State<Carpeta>,
+) -> Result<Sincronizacion, String> {
+    let recibidas = listenbrainz::descargar(usuario.trim(), desde)?;
+    let ultima = recibidas.iter().map(|r| r.fecha().timestamp()).max();
+
+    let antes = historial(&estado, &carpeta.0)?.as_ref().map_or(0, Vec::len);
+    abrir(&carpeta.0)?
+        .guardar(recibidas)
+        .map_err(|e| format!("No se pudo guardar: {e:?}"))?;
+    *estado.0.lock().map_err(|e| e.to_string())? = None;
+    let despues = historial(&estado, &carpeta.0)?.as_ref().map_or(0, Vec::len);
+
+    Ok(Sincronizacion {
+        nuevas: despues - antes,
+        ultima: ultima.or(desde),
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -256,7 +288,12 @@ pub fn run() {
             app.manage(Carpeta(carpeta));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![resumen, escuchas, importar])
+        .invoke_handler(tauri::generate_handler![
+            resumen,
+            escuchas,
+            importar,
+            sincronizar
+        ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar la aplicación");
 }

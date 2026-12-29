@@ -8,6 +8,7 @@ import Filtros from './Filtros.vue'
 import Inicio from './Inicio.vue'
 import Rankings from './Rankings.vue'
 import Soles from './Soles.vue'
+import { olvidar, sincronizarAhora, usuario } from './listenbrainz'
 import { tema } from './temas'
 
 const SIN_FILTROS = { anio: null, plataforma: null, salteadas: false, puestos: 10 }
@@ -108,9 +109,23 @@ const importar = () =>
     }
   })
 
+const sincronizar = (avisarSiNoHayNada) =>
+  conEspera(async () => {
+    const nuevas = await sincronizarAhora()
+    if (nuevas) await cargar()
+    if (nuevas || avisarSiNoHayNada) aviso.value = `Escuchas nuevas: ${nuevas}`
+  })
+
+function conectar(nombre) {
+  olvidar()
+  usuario.value = nombre
+  if (nombre) sincronizar(true)
+}
+
 let dejarDeEscuchar
 onMounted(async () => {
-  conEspera(cargar)
+  // Primero se muestra lo guardado; la sincronización necesita internet y puede tardar.
+  conEspera(cargar).then(() => usuario.value && sincronizar(false))
   dejarDeEscuchar = await listen('progreso', ({ payload }) => {
     progreso.value = payload
     seccion.value = 'ajustes'
@@ -161,6 +176,8 @@ onUnmounted(() => dejarDeEscuchar?.())
         :progreso="progreso"
         :ocupado="ocupado"
         @importar="importar"
+        @conectar="conectar"
+        @sincronizar="sincronizar(true)"
       />
     </template>
   </main>
