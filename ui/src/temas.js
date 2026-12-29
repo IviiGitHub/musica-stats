@@ -2,6 +2,9 @@ import { ref, watchEffect } from 'vue'
 
 export const TEMAS = [
   ['rusty', 'Rusty'],
+  ['vitrum-claro', 'Vitrum Lux'],
+  ['vitrum-oscuro', 'Vitrum Nox'],
+  ['caelum', 'Caelum'],
   ['argentium', 'Argentium'],
   ['argentium-dark', 'Argentium Dark'],
   ['original', 'Lila'],

@@ -69,11 +69,13 @@ function desdeDe(cual) {
 
 async function cargar() {
   const desde = desdeDe(periodo.value)
-  general.value = await invoke('resumen', { ...SIN_FILTROS, puestos: 1 })
-  inicio.value = desde
-    ? await invoke('resumen', { ...SIN_FILTROS, desde, puestos: 1 })
-    : general.value
-  filtrado.value = await invoke('resumen', { ...filtros, desde })
+  const todo = await invoke('resumen', { ...SIN_FILTROS, puestos: 1 })
+  const delPeriodo = desde ? await invoke('resumen', { ...SIN_FILTROS, desde, puestos: 1 }) : todo
+  const conFiltros = await invoke('resumen', { ...filtros, desde })
+  // Se asignan juntos: la pantalla aparece con `general` y necesita los otros dos.
+  general.value = todo
+  inicio.value = delPeriodo
+  filtrado.value = conFiltros
 }
 
 function elegirPeriodo(cual) {
