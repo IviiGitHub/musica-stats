@@ -11,7 +11,7 @@ use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_fs::FsExt;
 
@@ -19,6 +19,12 @@ struct Carpeta(PathBuf);
 
 #[derive(Default)]
 struct Historial(Mutex<Option<Vec<Reproduccion>>>);
+
+#[derive(Clone, Serialize)]
+struct Progreso {
+    hechos: usize,
+    total: usize,
+}
 
 #[derive(Serialize)]
 struct Puesto {
@@ -115,6 +121,14 @@ fn importar(
     // De a un archivo, para no tener todo el historial dos veces en memoria.
     for (i, archivo) in archivos.into_iter().enumerate() {
         let numero = i + 1;
+        app.emit(
+            "progreso",
+            Progreso {
+                hechos: i,
+                total: cantidad,
+            },
+        )
+        .map_err(|e| e.to_string())?;
         let texto = app
             .fs()
             .read_to_string(archivo)
