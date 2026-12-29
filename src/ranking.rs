@@ -1,5 +1,5 @@
 use crate::dominio::reproduccion::Reproduccion;
-use chrono::Datelike;
+use chrono::{Datelike, FixedOffset, NaiveDate};
 use std::collections::{BTreeMap, HashMap};
 
 const MINIMO_MS: u64 = 30_000;
@@ -127,6 +127,22 @@ pub fn total_minutos(reproducciones: &[Reproduccion]) -> u64 {
         .filter_map(|r| r.ms_reproducidos())
         .sum::<u64>()
         / 60_000
+}
+
+pub fn minutos_por_dia(
+    reproducciones: &[Reproduccion],
+    zona: FixedOffset,
+) -> Vec<(NaiveDate, u64)> {
+    let mut totales = BTreeMap::new();
+    for r in reproducciones {
+        *totales
+            .entry(r.fecha().with_timezone(&zona).date_naive())
+            .or_insert(0) += r.ms_reproducidos().unwrap_or(0);
+    }
+    totales
+        .into_iter()
+        .map(|(dia, ms)| (dia, ms / 60_000))
+        .collect()
 }
 
 #[cfg(test)]
@@ -327,6 +343,27 @@ mod tests {
         assert_eq!(
             top_artistas_por_tiempo(&historial, 5),
             vec![("A".to_string(), 41_000), ("B".to_string(), 1000)]
+        );
+    }
+
+    #[test]
+    fn minutos_por_dia_usa_la_zona_horaria() {
+        let tema = |fecha: &str| {
+            Reproduccion::new(
+                Servicio::Spotify,
+                fecha.parse().unwrap(),
+                "Tema".to_string(),
+                "A".to_string(),
+            )
+            .con_ms(Some(60_000))
+        };
+        let argentina = FixedOffset::west_opt(3 * 3600).unwrap();
+        let historial = [tema("2026-12-29T01:00:00Z"), tema("2026-12-29T12:00:00Z")];
+        let dia = |d| NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+
+        assert_eq!(
+            minutos_por_dia(&historial, argentina),
+            vec![(dia(28), 1), (dia(29), 1)]
         );
     }
 }
