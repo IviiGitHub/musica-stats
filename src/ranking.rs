@@ -40,6 +40,18 @@ pub fn top_artistas_por_tiempo(reproducciones: &[Reproduccion], n: usize) -> Vec
     )
 }
 
+pub fn top_canciones_por_tiempo(
+    reproducciones: &[Reproduccion],
+    n: usize,
+) -> Vec<((String, String), u64)> {
+    top_por(
+        reproducciones,
+        n,
+        |r| (r.artista().to_string(), r.cancion().to_string()),
+        |r| r.ms_reproducidos().unwrap_or(0),
+    )
+}
+
 pub fn top_canciones(reproducciones: &[Reproduccion], n: usize) -> Vec<((String, String), u64)> {
     top_por(
         reproducciones,
@@ -152,6 +164,27 @@ mod tests {
             vec![
                 (("B".to_string(), "Intro".to_string()), 2),
                 (("A".to_string(), "Intro".to_string()), 1),
+            ]
+        );
+    }
+    #[test]
+    fn ordena_canciones_por_tiempo_y_no_por_cantidad() {
+        let tema = |artista: &str, ms| {
+            Reproduccion::new(
+                Servicio::Spotify,
+                DateTime::default(),
+                "Intro".to_string(),
+                artista.to_string(),
+            )
+            .con_ms(Some(ms))
+        };
+        let historial = [tema("A", 1000), tema("A", 1000), tema("B", 5000)];
+
+        assert_eq!(
+            top_canciones_por_tiempo(&historial, 5),
+            vec![
+                (("B".to_string(), "Intro".to_string()), 5000),
+                (("A".to_string(), "Intro".to_string()), 2000),
             ]
         );
     }
