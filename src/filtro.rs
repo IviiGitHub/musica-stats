@@ -1,12 +1,14 @@
 use crate::dominio::contexto::Plataforma;
 use crate::dominio::reproduccion::Reproduccion;
-use chrono::Datelike;
+use chrono::{DateTime, Datelike, Utc};
 
 #[derive(Default)]
 pub struct Filtro {
     pub anio: Option<i32>,
     pub plataforma: Option<Plataforma>,
     pub solo_salteadas: bool,
+    pub desde: Option<DateTime<Utc>>,
+    pub hasta: Option<DateTime<Utc>>,
 }
 
 impl Filtro {
@@ -22,6 +24,16 @@ impl Filtro {
             return false;
         }
         if self.solo_salteadas && r.contexto().salteada != Some(true) {
+            return false;
+        }
+        if let Some(desde) = self.desde
+            && r.fecha() < desde
+        {
+            return false;
+        }
+        if let Some(hasta) = self.hasta
+            && r.fecha() >= hasta
+        {
             return false;
         }
         true
@@ -63,6 +75,8 @@ mod tests {
             anio: Some(2025),
             plataforma: Some(Plataforma::Celular),
             solo_salteadas: true,
+            desde: None,
+            hasta: None,
         };
         let celular = Some(Plataforma::Celular);
         let fecha = "2025-06-01T00:00:00Z";
@@ -73,5 +87,28 @@ mod tests {
         assert!(!filtro.coincide(&escucha(fecha, None, Some(true))));
         assert!(!filtro.coincide(&escucha(fecha, celular, Some(false))));
         assert!(!filtro.coincide(&escucha(fecha, celular, None)));
+    }
+
+    #[test]
+    fn desde_incluye_el_instante_inicial_y_descarta_lo_anterior() {
+        let filtro = Filtro {
+            desde: Some("2026-12-28T03:00:00Z".parse().unwrap()),
+            ..Filtro::default()
+        };
+
+        assert!(!filtro.coincide(&escucha("2026-12-28T02:59:59Z", None, None)));
+        assert!(filtro.coincide(&escucha("2026-12-28T03:00:00Z", None, None)));
+        assert!(filtro.coincide(&escucha("2026-12-29T12:00:00Z", None, None)));
+    }
+
+    #[test]
+    fn hasta_excluye_el_instante_final() {
+        let filtro = Filtro {
+            hasta: Some("2026-12-29T03:00:00Z".parse().unwrap()),
+            ..Filtro::default()
+        };
+
+        assert!(filtro.coincide(&escucha("2026-12-29T02:59:59Z", None, None)));
+        assert!(!filtro.coincide(&escucha("2026-12-29T03:00:00Z", None, None)));
     }
 }

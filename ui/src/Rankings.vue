@@ -4,7 +4,10 @@ import { numero } from './formato'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
-  filtrosActivos: { type: Number, required: true },
+  filtrosActivos: { type: Number, default: 0 },
+  // Dentro del calendario no lleva título ni botón de filtros.
+  sinTitulo: Boolean,
+  periodo: { type: String, required: true },
 })
 defineEmits(['filtros', 'limpiar'])
 
@@ -27,7 +30,7 @@ const puestos = computed(() => props.resumen[actual.value[orden.value]] ?? [])
 </script>
 
 <template>
-  <h1>Rankings</h1>
+  <h1 v-if="!sinTitulo">Rankings</h1>
 
   <div class="tabs">
     <button v-for="t in tabs" :key="t.id" :aria-pressed="tab === t.id" @click="tab = t.id">
@@ -40,21 +43,23 @@ const puestos = computed(() => props.resumen[actual.value[orden.value]] ?? [])
       <button :aria-pressed="orden === 'cantidad'" @click="orden = 'cantidad'">Cantidad</button>
       <button :aria-pressed="orden === 'tiempo'" @click="orden = 'tiempo'">Tiempo</button>
     </template>
-    <button class="filtros" :aria-pressed="filtrosActivos > 0" @click="$emit('filtros')">
+    <button v-if="!sinTitulo" class="filtros" :aria-pressed="filtrosActivos > 0" @click="$emit('filtros')">
       Filtros{{ filtrosActivos ? ` · ${filtrosActivos}` : '' }}
     </button>
   </div>
 
   <div v-if="!puestos.length" class="vacio">
     <h2>No hay resultados</h2>
-    <p class="suave">Probá con otro año o dispositivo, o quitá filtros.</p>
+    <p class="suave">
+      {{ periodo === 'todo' ? 'Probá con otro año o dispositivo, o quitá filtros.' : 'No hay escuchas en este período.' }}
+    </p>
     <button v-if="filtrosActivos" class="principal" @click="$emit('limpiar')">Limpiar filtros</button>
   </div>
   <div v-else class="tarjeta">
     <div class="fila encabezado">
       <span class="puesto">#</span>
       <span class="nombre">{{ actual.columna }}</span>
-      <span>{{ orden === 'tiempo' ? 'Minutos' : 'Reproducciones' }}</span>
+      <span>{{ orden === 'tiempo' ? 'Minutos' : tab === 'albumes' ? 'Temas sonados' : 'Reproducciones' }}</span>
     </div>
     <ol>
       <li v-for="(p, i) in puestos" :key="`${p.nombre}|${p.detalle}`" class="fila">
