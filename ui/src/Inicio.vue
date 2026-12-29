@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { numero } from './formato'
+import { compacto, numero } from './formato'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -57,7 +57,7 @@ const rango = computed(() => {
       <h2>Minutos por año</h2>
       <div class="tarjeta grafico">
         <div v-for="a in resumen.por_anio" :key="a.anio">
-          <small>{{ numero(a.valor) }}</small>
+          <small>{{ compacto(a.valor) }}</small>
           <span :style="{ height: `${(a.valor / maximo) * 6}rem` }"></span>
           <small>{{ a.anio }}</small>
         </div>

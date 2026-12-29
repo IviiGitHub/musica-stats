@@ -1,6 +1,6 @@
 use crate::dominio::reproduccion::Reproduccion;
 use chrono::Datelike;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub fn del_anio(reproducciones: &[Reproduccion], anio: i32) -> Vec<Reproduccion> {
     filtrar(reproducciones, |r| r.fecha().year() == anio)
@@ -60,6 +60,17 @@ pub fn top_albumes(reproducciones: &[Reproduccion], n: usize) -> Vec<((String, S
         |r| (r.artista().to_string(), r.album().unwrap().to_string()),
         |_| 1,
     )
+}
+
+pub fn minutos_por_anio(reproducciones: &[Reproduccion]) -> Vec<(i32, u64)> {
+    let mut totales = BTreeMap::new();
+    for r in reproducciones {
+        *totales.entry(r.fecha().year()).or_insert(0) += r.ms_reproducidos().unwrap_or(0);
+    }
+    totales
+        .into_iter()
+        .map(|(anio, ms)| (anio, ms / 60_000))
+        .collect()
 }
 
 pub fn top_albumes_por_tiempo(
@@ -237,6 +248,26 @@ mod tests {
             top_albumes_por_tiempo(&historial, 5),
             vec![de("B", 5000), de("A", 2000)]
         );
+    }
+    #[test]
+    fn minutos_por_anio_suma_antes_de_redondear_y_ordena_por_anio() {
+        let tema = |fecha: &str, ms| {
+            Reproduccion::new(
+                Servicio::Spotify,
+                fecha.parse().unwrap(),
+                "Tema".to_string(),
+                "A".to_string(),
+            )
+            .con_ms(ms)
+        };
+        let historial = [
+            tema("2025-03-01T00:00:00Z", Some(90_000)),
+            tema("2024-03-01T00:00:00Z", Some(60_000)),
+            tema("2025-04-01T00:00:00Z", Some(90_000)),
+            tema("2025-05-01T00:00:00Z", None),
+        ];
+
+        assert_eq!(minutos_por_anio(&historial), vec![(2024, 1), (2025, 3)]);
     }
     #[test]
     fn del_anio_deja_solo_las_de_ese_anio() {
