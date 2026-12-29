@@ -47,7 +47,7 @@ const rango = computed(() => {
           <p class="suave">minutos escuchados</p>
         </div>
         <div>
-          <p class="numero">{{ numero(resumen.total) }}</p>
+          <p class="numero">{{ numero(resumen.reproducciones) }}</p>
           <p class="suave">reproducciones</p>
         </div>
       </div>
