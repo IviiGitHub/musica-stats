@@ -1,11 +1,13 @@
 <script setup>
 import { computed } from 'vue'
 import { compacto, numero } from './formato'
+import GraficoPeriodo from './GraficoPeriodo.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
   historial: { type: Object, required: true },
   periodo: { type: String, required: true },
+  desde: { type: Number, default: null },
   ocupado: Boolean,
 })
 defineEmits(['importar'])
@@ -52,6 +54,13 @@ const rango = computed(() => {
         </div>
       </div>
     </div>
+
+    <GraficoPeriodo
+      v-if="periodo !== 'todo' && desde && resumen.por_dia"
+      :por-dia="resumen.por_dia"
+      :desde="desde"
+      :periodo="periodo"
+    />
 
     <h2>Tus número uno</h2>
     <div v-if="resumen.artistas.length" class="tarjeta uno">

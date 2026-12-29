@@ -15,6 +15,7 @@ const SIN_FILTROS = { anio: null, plataforma: null, salteadas: false, puestos: 1
 const seccion = ref('inicio')
 const general = ref(null)
 const inicio = ref(null)
+const inicioDesde = ref(null)
 const PERIODOS = [
   ['semana', 'Semana'],
   ['mes', '1 mes'],
@@ -70,11 +71,17 @@ function desdeDe(cual) {
 async function cargar() {
   const desde = desdeDe(periodo.value)
   const todo = await invoke('resumen', { ...SIN_FILTROS, puestos: 1 })
-  const delPeriodo = desde ? await invoke('resumen', { ...SIN_FILTROS, desde, puestos: 1 }) : todo
+  const delPeriodo = desde ? await invoke('resumen', {
+        ...SIN_FILTROS,
+        desde,
+        desfase: -new Date().getTimezoneOffset(),
+        puestos: 1,
+      }) : todo
   const conFiltros = await invoke('resumen', { ...filtros, desde })
   // Se asignan juntos: la pantalla aparece con `general` y necesita los otros dos.
   general.value = todo
   inicio.value = delPeriodo
+  inicioDesde.value = desde
   filtrado.value = conFiltros
 }
 
@@ -134,6 +141,7 @@ onUnmounted(() => dejarDeEscuchar?.())
         v-if="seccion === 'inicio'"
         :resumen="inicio"
         :historial="general"
+        :desde="inicioDesde"
         :periodo="periodo"
         :ocupado="ocupado"
         @importar="importar"

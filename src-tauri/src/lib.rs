@@ -1,11 +1,11 @@
-use chrono::{DateTime, Datelike};
+use chrono::{DateTime, Datelike, FixedOffset};
 use musica_stats::dominio::contexto::Plataforma;
 use musica_stats::dominio::reproduccion::Reproduccion;
 use musica_stats::filtro::Filtro;
 use musica_stats::importadores::spotify;
 use musica_stats::ranking::{
-    es_escucha, filtrar, minutos_por_anio, top_albumes, top_albumes_por_tiempo, top_artistas,
-    top_artistas_por_tiempo, top_canciones, top_canciones_por_tiempo, total_minutos,
+    es_escucha, filtrar, minutos_por_anio, minutos_por_dia, top_albumes, top_albumes_por_tiempo,
+    top_artistas, top_artistas_por_tiempo, top_canciones, top_canciones_por_tiempo, total_minutos,
 };
 use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use serde::Serialize;
@@ -48,6 +48,12 @@ struct Escucha {
 }
 
 #[derive(Serialize)]
+struct Diario {
+    dia: String,
+    valor: u64,
+}
+
+#[derive(Serialize)]
 struct Resumen {
     total: usize,
     reproducciones: usize,
@@ -55,6 +61,7 @@ struct Resumen {
     anios: Vec<i32>,
     ultima: Option<i64>,
     por_anio: Vec<Anual>,
+    por_dia: Vec<Diario>,
     artistas: Vec<Puesto>,
     minutos: Vec<Puesto>,
     canciones: Vec<Puesto>,
@@ -129,6 +136,8 @@ fn resumen(
     salteadas: bool,
     desde: Option<i64>,
     hasta: Option<i64>,
+    // Minutos que la hora del teléfono está adelantada respecto de UTC.
+    desfase: Option<i32>,
     puestos: usize,
     estado: tauri::State<Historial>,
     carpeta: tauri::State<Carpeta>,
@@ -146,6 +155,7 @@ fn resumen(
     };
     let filtrado = filtrar(todo, |r| filtro.coincide(r));
     let elegidas = &filtrado[..];
+    let zona = FixedOffset::east_opt(desfase.unwrap_or(0) * 60).ok_or("Zona horaria inválida")?;
 
     Ok(Resumen {
         total: elegidas.len(),
@@ -156,6 +166,13 @@ fn resumen(
         por_anio: minutos_por_anio(elegidas)
             .into_iter()
             .map(|(anio, valor)| Anual { anio, valor })
+            .collect(),
+        por_dia: minutos_por_dia(elegidas, zona)
+            .into_iter()
+            .map(|(dia, valor)| Diario {
+                dia: dia.to_string(),
+                valor,
+            })
             .collect(),
         artistas: top_artistas(elegidas, puestos)
             .into_iter()
