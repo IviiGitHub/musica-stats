@@ -11,7 +11,7 @@ use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_fs::FsExt;
@@ -41,10 +41,18 @@ struct Anual {
 }
 
 #[derive(Serialize)]
+struct Escucha {
+    fecha: i64,
+    cancion: String,
+    artista: String,
+}
+
+#[derive(Serialize)]
 struct Resumen {
     total: usize,
     minutos_totales: u64,
     anios: Vec<i32>,
+    ultima: Option<i64>,
     por_anio: Vec<Anual>,
     artistas: Vec<Puesto>,
     minutos: Vec<Puesto>,
@@ -69,23 +77,62 @@ fn abrir(carpeta: &Path) -> Result<RepositorioSqlite, String> {
         .map_err(|e| format!("No se pudo abrir la base: {e:?}"))
 }
 
+fn historial<'a>(
+    estado: &'a Historial,
+    carpeta: &Path,
+) -> Result<MutexGuard<'a, Option<Vec<Reproduccion>>>, String> {
+    let mut guardado = estado.0.lock().map_err(|e| e.to_string())?;
+    if guardado.is_none() {
+        let cargado = abrir(carpeta)?
+            .cargar()
+            .map_err(|e| format!("No se pudo cargar: {e:?}"))?;
+        *guardado = Some(cargado);
+    }
+    Ok(guardado)
+}
+
+#[tauri::command(async)]
+fn escuchas(
+    desde: i64,
+    hasta: i64,
+    estado: tauri::State<Historial>,
+    carpeta: tauri::State<Carpeta>,
+) -> Result<Vec<Escucha>, String> {
+    let guardado = historial(&estado, &carpeta.0)?;
+    let filtro = Filtro {
+        desde: DateTime::from_timestamp_millis(desde),
+        hasta: DateTime::from_timestamp_millis(hasta),
+        ..Filtro::default()
+    };
+    let mut lista: Vec<Escucha> = guardado
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| filtro.coincide(r))
+        .map(|r| Escucha {
+            fecha: r.fecha().timestamp_millis(),
+            cancion: r.cancion().to_string(),
+            artista: r.artista().to_string(),
+        })
+        .collect();
+    lista.sort_by_key(|e| e.fecha);
+    Ok(lista)
+}
+
+// Los argumentos son los campos que manda la pantalla más los dos estados que inyecta Tauri.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command(async)]
 fn resumen(
     anio: Option<i32>,
     plataforma: Option<String>,
     salteadas: bool,
     desde: Option<i64>,
+    hasta: Option<i64>,
     puestos: usize,
     estado: tauri::State<Historial>,
     carpeta: tauri::State<Carpeta>,
 ) -> Result<Resumen, String> {
-    let mut guardado = estado.0.lock().map_err(|e| e.to_string())?;
-    if guardado.is_none() {
-        let cargado = abrir(&carpeta.0)?
-            .cargar()
-            .map_err(|e| format!("No se pudo cargar: {e:?}"))?;
-        *guardado = Some(cargado);
-    }
+    let guardado = historial(&estado, &carpeta.0)?;
     let todo = guardado.as_deref().unwrap_or_default();
 
     let anios: BTreeSet<i32> = todo.iter().map(|r| r.fecha().year()).collect();
@@ -94,6 +141,7 @@ fn resumen(
         plataforma: plataforma.as_deref().map(Plataforma::desde_texto),
         solo_salteadas: salteadas,
         desde: desde.and_then(DateTime::from_timestamp_millis),
+        hasta: hasta.and_then(DateTime::from_timestamp_millis),
     };
     let filtrado = filtrar(todo, |r| filtro.coincide(r));
     let elegidas = &filtrado[..];
@@ -102,6 +150,7 @@ fn resumen(
         total: elegidas.len(),
         minutos_totales: total_minutos(elegidas),
         anios: anios.into_iter().rev().collect(),
+        ultima: todo.iter().map(|r| r.fecha().timestamp_millis()).max(),
         por_anio: minutos_por_anio(elegidas)
             .into_iter()
             .map(|(anio, valor)| Anual { anio, valor })
@@ -188,7 +237,7 @@ pub fn run() {
             app.manage(Carpeta(carpeta));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![resumen, importar])
+        .invoke_handler(tauri::generate_handler![resumen, escuchas, importar])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar la aplicación");
 }

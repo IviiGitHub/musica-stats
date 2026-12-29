@@ -8,6 +8,7 @@ pub struct Filtro {
     pub plataforma: Option<Plataforma>,
     pub solo_salteadas: bool,
     pub desde: Option<DateTime<Utc>>,
+    pub hasta: Option<DateTime<Utc>>,
 }
 
 impl Filtro {
@@ -27,6 +28,11 @@ impl Filtro {
         }
         if let Some(desde) = self.desde
             && r.fecha() < desde
+        {
+            return false;
+        }
+        if let Some(hasta) = self.hasta
+            && r.fecha() >= hasta
         {
             return false;
         }
@@ -70,6 +76,7 @@ mod tests {
             plataforma: Some(Plataforma::Celular),
             solo_salteadas: true,
             desde: None,
+            hasta: None,
         };
         let celular = Some(Plataforma::Celular);
         let fecha = "2025-06-01T00:00:00Z";
@@ -92,5 +99,16 @@ mod tests {
         assert!(!filtro.coincide(&escucha("2026-12-28T02:59:59Z", None, None)));
         assert!(filtro.coincide(&escucha("2026-12-28T03:00:00Z", None, None)));
         assert!(filtro.coincide(&escucha("2026-12-29T12:00:00Z", None, None)));
+    }
+
+    #[test]
+    fn hasta_excluye_el_instante_final() {
+        let filtro = Filtro {
+            hasta: Some("2026-12-29T03:00:00Z".parse().unwrap()),
+            ..Filtro::default()
+        };
+
+        assert!(filtro.coincide(&escucha("2026-12-29T02:59:59Z", None, None)));
+        assert!(!filtro.coincide(&escucha("2026-12-29T03:00:00Z", None, None)));
     }
 }

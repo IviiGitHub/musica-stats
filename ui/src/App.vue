@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import Ajustes from './Ajustes.vue'
+import Calendario from './Calendario.vue'
 import Filtros from './Filtros.vue'
 import Inicio from './Inicio.vue'
 import Rankings from './Rankings.vue'
@@ -117,7 +118,7 @@ onUnmounted(() => dejarDeEscuchar?.())
     <p v-if="ocupado && !progreso" class="mensaje suave">Cargando…</p>
 
     <template v-if="general">
-      <div v-if="seccion !== 'ajustes' && general.total" class="periodo">
+      <div v-if="(seccion === 'inicio' || seccion === 'rankings') && general.total" class="periodo">
         <button
           v-for="[id, nombre] in PERIODOS"
           :key="id"
@@ -143,6 +144,7 @@ onUnmounted(() => dejarDeEscuchar?.())
         @filtros="verFiltros = true"
         @limpiar="aplicar(SIN_FILTROS)"
       />
+      <Calendario v-else-if="seccion === 'calendario'" :ultima="general.ultima" />
       <Ajustes
         v-else
         :registros="general.total"
@@ -155,7 +157,7 @@ onUnmounted(() => dejarDeEscuchar?.())
 
   <nav>
     <button
-      v-for="[id, nombre] in [['inicio', 'Inicio'], ['rankings', 'Rankings'], ['ajustes', 'Ajustes']]"
+      v-for="[id, nombre] in [['inicio', 'Inicio'], ['rankings', 'Rankings'], ['calendario', 'Calendario'], ['ajustes', 'Ajustes']]"
       :key="id"
       :aria-pressed="seccion === id"
       @click="seccion = id"
@@ -204,14 +206,15 @@ nav {
   inset: auto 0 0 0;
   display: flex;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+  gap: 0.25rem;
+  padding: 0.6rem 0.5rem calc(0.6rem + env(safe-area-inset-bottom));
   background: var(--fondo);
   border-top: 1px solid var(--borde);
 }
 nav button {
   flex: 1;
   max-width: 9rem;
+  padding-inline: 0.25rem;
   border-color: transparent;
   background: none;
 }
