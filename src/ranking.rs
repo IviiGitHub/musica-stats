@@ -2,8 +2,18 @@ use crate::dominio::reproduccion::Reproduccion;
 use chrono::Datelike;
 use std::collections::{BTreeMap, HashMap};
 
+const MINIMO_MS: u64 = 30_000;
+
 pub fn del_anio(reproducciones: &[Reproduccion], anio: i32) -> Vec<Reproduccion> {
     filtrar(reproducciones, |r| r.fecha().year() == anio)
+}
+
+pub fn es_escucha(r: &Reproduccion) -> bool {
+    if let Some(ms) = r.ms_reproducidos() {
+        ms >= MINIMO_MS
+    } else {
+        true
+    }
 }
 
 pub fn salteadas(reproducciones: &[Reproduccion]) -> Vec<Reproduccion> {
@@ -11,7 +21,12 @@ pub fn salteadas(reproducciones: &[Reproduccion]) -> Vec<Reproduccion> {
 }
 
 pub fn top_artistas(reproducciones: &[Reproduccion], n: usize) -> Vec<(String, u64)> {
-    top_por(reproducciones, n, |r| r.artista().to_string(), |_| 1)
+    top_por(
+        reproducciones,
+        n,
+        |r| r.artista().to_string(),
+        |r| if es_escucha(r) { 1 } else { 0 },
+    )
 }
 
 fn top_por<K: Ord + std::hash::Hash>(
@@ -58,7 +73,7 @@ pub fn top_albumes(reproducciones: &[Reproduccion], n: usize) -> Vec<((String, S
         &con_album,
         n,
         |r| (r.artista().to_string(), r.album().unwrap().to_string()),
-        |_| 1,
+        |r| if es_escucha(r) { 1 } else { 0 },
     )
 }
 
@@ -91,7 +106,7 @@ pub fn top_canciones(reproducciones: &[Reproduccion], n: usize) -> Vec<((String,
         reproducciones,
         n,
         |r| (r.artista().to_string(), r.cancion().to_string()),
-        |_| 1,
+        |r| if es_escucha(r) { 1 } else { 0 },
     )
 }
 
@@ -127,7 +142,7 @@ mod tests {
             "Tema".to_string(),
             artista.to_string(),
         )
-        .con_ms(Some(1000))
+        .con_ms(Some(MINIMO_MS))
     }
 
     #[test]
@@ -189,7 +204,7 @@ mod tests {
                 cancion.to_string(),
                 artista.to_string(),
             )
-            .con_ms(Some(1000))
+            .con_ms(Some(MINIMO_MS))
         };
         let historial = [tema("A", "Intro"), tema("B", "Intro"), tema("B", "Intro")];
 
@@ -235,10 +250,10 @@ mod tests {
             .con_ms(Some(ms))
         };
         let historial = [
-            tema("A", Some("Grandes Exitos"), 1000),
-            tema("A", Some("Grandes Exitos"), 1000),
-            tema("B", Some("Grandes Exitos"), 5000),
-            tema("B", None, 9000),
+            tema("A", Some("Grandes Exitos"), 40_000),
+            tema("A", Some("Grandes Exitos"), 40_000),
+            tema("B", Some("Grandes Exitos"), 200_000),
+            tema("B", None, 90_000),
         ];
         let de =
             |artista: &str, total| ((artista.to_string(), "Grandes Exitos".to_string()), total);
@@ -246,7 +261,7 @@ mod tests {
         assert_eq!(top_albumes(&historial, 5), vec![de("A", 2), de("B", 1)]);
         assert_eq!(
             top_albumes_por_tiempo(&historial, 5),
-            vec![de("B", 5000), de("A", 2000)]
+            vec![de("B", 200_000), de("A", 80_000)]
         );
     }
     #[test]
@@ -288,5 +303,30 @@ mod tests {
         ];
 
         assert_eq!(del_anio(&historial, 2025), historial[1..3]);
+    }
+
+    #[test]
+    fn es_escucha_desde_los_30_segundos_o_sin_duracion() {
+        let con = |ms| escucha("A").con_ms(ms);
+
+        assert!(!es_escucha(&con(Some(0))));
+        assert!(!es_escucha(&con(Some(29_999))));
+        assert!(es_escucha(&con(Some(30_000))));
+        assert!(es_escucha(&con(None)));
+    }
+
+    #[test]
+    fn las_cortas_no_suman_cantidad_pero_si_tiempo() {
+        let historial = [
+            escucha("A").con_ms(Some(1000)),
+            escucha("A").con_ms(Some(40_000)),
+            escucha("B").con_ms(Some(1000)),
+        ];
+
+        assert_eq!(top_artistas(&historial, 5), vec![("A".to_string(), 1)]);
+        assert_eq!(
+            top_artistas_por_tiempo(&historial, 5),
+            vec![("A".to_string(), 41_000), ("B".to_string(), 1000)]
+        );
     }
 }

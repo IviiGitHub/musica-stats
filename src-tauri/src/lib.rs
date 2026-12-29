@@ -4,7 +4,7 @@ use musica_stats::dominio::reproduccion::Reproduccion;
 use musica_stats::filtro::Filtro;
 use musica_stats::importadores::spotify;
 use musica_stats::ranking::{
-    filtrar, minutos_por_anio, top_albumes, top_albumes_por_tiempo, top_artistas,
+    es_escucha, filtrar, minutos_por_anio, top_albumes, top_albumes_por_tiempo, top_artistas,
     top_artistas_por_tiempo, top_canciones, top_canciones_por_tiempo, total_minutos,
 };
 use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
@@ -50,6 +50,7 @@ struct Escucha {
 #[derive(Serialize)]
 struct Resumen {
     total: usize,
+    reproducciones: usize,
     minutos_totales: u64,
     anios: Vec<i32>,
     ultima: Option<i64>,
@@ -148,6 +149,7 @@ fn resumen(
 
     Ok(Resumen {
         total: elegidas.len(),
+        reproducciones: elegidas.iter().filter(|r| es_escucha(r)).count(),
         minutos_totales: total_minutos(elegidas),
         anios: anios.into_iter().rev().collect(),
         ultima: todo.iter().map(|r| r.fecha().timestamp_millis()).max(),

@@ -79,7 +79,7 @@ watch(
     <template v-else>
       <p class="titulo">
         <strong>{{ numero(resumen.minutos_totales) }}</strong> minutos ·
-        <strong>{{ numero(resumen.total) }}</strong> reproducciones
+        <strong>{{ numero(resumen.reproducciones) }}</strong> reproducciones
       </p>
       <div class="vistas">
         <button :aria-pressed="vista === 'escuchas'" @click="vista = 'escuchas'">Lo que sonó</button>
