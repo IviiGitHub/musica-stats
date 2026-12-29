@@ -52,6 +52,29 @@ pub fn top_canciones_por_tiempo(
     )
 }
 
+pub fn top_albumes(reproducciones: &[Reproduccion], n: usize) -> Vec<((String, String), u64)> {
+    let con_album = filtrar(reproducciones, |r| r.album().is_some());
+    top_por(
+        &con_album,
+        n,
+        |r| (r.artista().to_string(), r.album().unwrap().to_string()),
+        |_| 1,
+    )
+}
+
+pub fn top_albumes_por_tiempo(
+    reproducciones: &[Reproduccion],
+    n: usize,
+) -> Vec<((String, String), u64)> {
+    let con_album = filtrar(reproducciones, |r| r.album().is_some());
+    top_por(
+        &con_album,
+        n,
+        |r| (r.artista().to_string(), r.album().unwrap().to_string()),
+        |r| r.ms_reproducidos().unwrap_or(0),
+    )
+}
+
 pub fn top_canciones(reproducciones: &[Reproduccion], n: usize) -> Vec<((String, String), u64)> {
     top_por(
         reproducciones,
@@ -186,6 +209,33 @@ mod tests {
                 (("B".to_string(), "Intro".to_string()), 5000),
                 (("A".to_string(), "Intro".to_string()), 2000),
             ]
+        );
+    }
+    #[test]
+    fn albumes_ignora_las_sin_album_y_separa_por_artista() {
+        let tema = |artista: &str, album: Option<&str>, ms| {
+            Reproduccion::new(
+                Servicio::Spotify,
+                DateTime::default(),
+                "Tema".to_string(),
+                artista.to_string(),
+            )
+            .con_album(album.map(str::to_string))
+            .con_ms(Some(ms))
+        };
+        let historial = [
+            tema("A", Some("Grandes Exitos"), 1000),
+            tema("A", Some("Grandes Exitos"), 1000),
+            tema("B", Some("Grandes Exitos"), 5000),
+            tema("B", None, 9000),
+        ];
+        let de =
+            |artista: &str, total| ((artista.to_string(), "Grandes Exitos".to_string()), total);
+
+        assert_eq!(top_albumes(&historial, 5), vec![de("A", 2), de("B", 1)]);
+        assert_eq!(
+            top_albumes_por_tiempo(&historial, 5),
+            vec![de("B", 5000), de("A", 2000)]
         );
     }
     #[test]
