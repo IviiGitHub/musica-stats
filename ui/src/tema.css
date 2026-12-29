@@ -344,3 +344,90 @@ button:disabled {
 :root[data-tema='rusty'] .numero {
   color: var(--acento);
 }
+
+/* Vitrum: superficies de vidrio sobre un fondo de colores. */
+:root[data-tema='vitrum-claro'] {
+  color-scheme: light;
+  --fondo: #dfe7f5;
+  --superficie: rgb(255 255 255 / 0.5);
+  --borde: rgb(255 255 255 / 0.85);
+  --texto: #141824;
+  --texto-suave: #454c60;
+  --acento: #005bc4;
+  --sobre-acento: #ffffff;
+  --peligro: #a8170f;
+  --acento-fondo: rgb(255 255 255 / 0.7);
+  --manchas:
+    radial-gradient(circle at 12% 18%, #8fc4ff 0, transparent 42%),
+    radial-gradient(circle at 92% 38%, #f3a9d6 0, transparent 40%),
+    radial-gradient(circle at 28% 88%, #b9a6ff 0, transparent 45%);
+  --brillo: inset 0 1px 1px #fff, 0 8px 24px rgb(40 60 110 / 0.14);
+}
+:root[data-tema='vitrum-oscuro'] {
+  color-scheme: dark;
+  --fondo: #0b0d17;
+  --superficie: rgb(255 255 255 / 0.09);
+  --borde: rgb(255 255 255 / 0.2);
+  --texto: #f7f8fc;
+  --texto-suave: #c3c8da;
+  --acento: #7cc0ff;
+  --sobre-acento: #04203d;
+  --peligro: #ffaaa3;
+  --acento-fondo: rgb(255 255 255 / 0.17);
+  --manchas:
+    radial-gradient(circle at 12% 18%, #1f5fae 0, transparent 42%),
+    radial-gradient(circle at 92% 38%, #7a2a70 0, transparent 40%),
+    radial-gradient(circle at 28% 88%, #46309a 0, transparent 45%);
+  --brillo: inset 0 1px 1px rgb(255 255 255 / 0.25), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+/* Caelum: cielo, pasto, burbujas y botones brillantes de mediados de los 2000. */
+:root[data-tema='caelum'] {
+  color-scheme: light;
+  --fondo: #bfe6fb;
+  --superficie: rgb(255 255 255 / 0.72);
+  --borde: #ffffff;
+  --texto: #06304a;
+  --texto-suave: #2b5670;
+  --acento: #00598f;
+  --sobre-acento: #ffffff;
+  --peligro: #a8170f;
+  --acento-fondo: #d8f3ff;
+  --marca: #2f7d12;
+  --sobre-marca: #ffffff;
+  --manchas:
+    radial-gradient(circle at 82% 12%, #fff 0, rgb(255 255 255 / 0.45) 5%, transparent 16%),
+    radial-gradient(circle at 10% 42%, transparent 6%, rgb(255 255 255 / 0.7) 8%, transparent 9%),
+    radial-gradient(circle at 90% 66%, transparent 9%, rgb(255 255 255 / 0.6) 12%, transparent 13%),
+    linear-gradient(180deg, #4fb8ef 0%, #c8ecff 52%, #d9f5c4 72%, #6fbf3b 100%);
+  --brillo: inset 0 1px 0 #fff, 0 6px 18px rgb(0 70 110 / 0.2);
+}
+:root:is([data-tema^='vitrum'], [data-tema='caelum']) body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--manchas);
+}
+:root:is([data-tema^='vitrum'], [data-tema='caelum']) :is(.tarjeta, button, select, input[type='date']) {
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: var(--brillo);
+}
+:root:is([data-tema^='vitrum'], [data-tema='caelum']) nav {
+  background: var(--superficie);
+  backdrop-filter: blur(20px) saturate(1.7);
+}
+:root:is([data-tema^='vitrum'], [data-tema='caelum']) nav button {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+/* La hoja de filtros tapa contenido: necesita ser casi opaca para que se lea. */
+:root:is([data-tema^='vitrum'], [data-tema='caelum']) .hoja {
+  background: color-mix(in srgb, var(--fondo) 92%, transparent);
+  backdrop-filter: blur(24px);
+}
+:root[data-tema='caelum'] :is(button, .destacada) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 52%);
+}
+:root[data-tema='caelum'] button.principal {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 52%);
+}
