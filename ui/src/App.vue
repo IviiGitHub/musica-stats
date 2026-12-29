@@ -8,7 +8,8 @@ import Filtros from './Filtros.vue'
 import Inicio from './Inicio.vue'
 import Rankings from './Rankings.vue'
 import Soles from './Soles.vue'
-import { olvidar, sincronizarAhora, usuario } from './listenbrainz'
+import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link'
+import { cerrarSesion, leerCuenta, sincronizarAhora, terminarSesion, usuario } from './listenbrainz'
 import { tema } from './temas'
 
 const SIN_FILTROS = { anio: null, plataforma: null, salteadas: false, puestos: 10 }
@@ -116,22 +117,40 @@ const sincronizar = (avisarSiNoHayNada) =>
     if (nuevas || avisarSiNoHayNada) aviso.value = `Escuchas nuevas: ${nuevas}`
   })
 
-function conectar(nombre) {
-  olvidar()
-  usuario.value = nombre
-  if (nombre) sincronizar(true)
+const iniciarSesion = () => conEspera(() => invoke('iniciar_sesion'))
+const salir = () => conEspera(cerrarSesion)
+
+// El navegador vuelve a la app con un enlace que trae el resultado del inicio de sesión.
+async function volverDeSesion(enlaces) {
+  for (const enlace of enlaces ?? []) {
+    try {
+      if (await terminarSesion(enlace)) sincronizar(true)
+    } catch (e) {
+      error.value = String(e)
+    }
+  }
 }
 
 let dejarDeEscuchar
+let dejarDeRecibir
 onMounted(async () => {
   // Primero se muestra lo guardado; la sincronización necesita internet y puede tardar.
-  conEspera(cargar).then(() => usuario.value && sincronizar(false))
+  conEspera(cargar).then(async () => {
+    await leerCuenta()
+    // Si Android cerró la app durante el inicio de sesión, el enlace llega al abrirla.
+    await volverDeSesion(await getCurrent())
+    if (usuario.value) sincronizar(false)
+  })
+  dejarDeRecibir = await onOpenUrl(volverDeSesion)
   dejarDeEscuchar = await listen('progreso', ({ payload }) => {
     progreso.value = payload
     seccion.value = 'ajustes'
   })
 })
-onUnmounted(() => dejarDeEscuchar?.())
+onUnmounted(() => {
+  dejarDeEscuchar?.()
+  dejarDeRecibir?.()
+})
 </script>
 
 <template>
@@ -176,7 +195,8 @@ onUnmounted(() => dejarDeEscuchar?.())
         :progreso="progreso"
         :ocupado="ocupado"
         @importar="importar"
-        @conectar="conectar"
+        @iniciar="iniciarSesion"
+        @salir="salir"
         @sincronizar="sincronizar(true)"
       />
     </template>

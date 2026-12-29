@@ -1,18 +1,31 @@
 import { invoke } from '@tauri-apps/api/core'
-import { ref, watchEffect } from 'vue'
+import { ref } from 'vue'
 
-export const usuario = ref(localStorage.getItem('usuarioLB') ?? '')
+// La cuenta verificada la guarda la parte de Rust; acá solo se muestra.
+export const usuario = ref('')
 
-watchEffect(() => localStorage.setItem('usuarioLB', usuario.value))
+export async function leerCuenta() {
+  usuario.value = (await invoke('cuenta')) ?? ''
+}
 
-// Al cambiar de usuario hay que empezar de cero.
-export function olvidar() {
+export async function terminarSesion(enlace) {
+  const nombre = await invoke('terminar_sesion', { enlace })
+  if (nombre) {
+    localStorage.removeItem('ultimaLB')
+    usuario.value = nombre
+  }
+  return nombre
+}
+
+export async function cerrarSesion() {
+  await invoke('cerrar_sesion')
   localStorage.removeItem('ultimaLB')
+  usuario.value = ''
 }
 
 export async function sincronizarAhora() {
   const desde = Number(localStorage.getItem('ultimaLB')) || null
-  const { nuevas, ultima } = await invoke('sincronizar', { usuario: usuario.value, desde })
+  const { nuevas, ultima } = await invoke('sincronizar', { desde })
   if (ultima) localStorage.setItem('ultimaLB', ultima)
   return nuevas
 }

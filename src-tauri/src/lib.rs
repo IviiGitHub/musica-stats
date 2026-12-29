@@ -1,4 +1,5 @@
 mod listenbrainz;
+mod sesion;
 
 use chrono::{DateTime, Datelike, FixedOffset};
 use musica_stats::dominio::contexto::Plataforma;
@@ -17,6 +18,7 @@ use std::sync::{Mutex, MutexGuard};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_fs::FsExt;
+use tauri_plugin_opener::OpenerExt;
 
 struct Carpeta(PathBuf);
 
@@ -251,12 +253,12 @@ struct Sincronizacion {
 
 #[tauri::command(async)]
 fn sincronizar(
-    usuario: String,
     desde: Option<i64>,
     estado: tauri::State<Historial>,
     carpeta: tauri::State<Carpeta>,
 ) -> Result<Sincronizacion, String> {
-    let recibidas = listenbrainz::descargar(usuario.trim(), desde)?;
+    let usuario = sesion::cuenta(&carpeta.0).ok_or("Primero iniciá sesión")?;
+    let recibidas = listenbrainz::descargar(&usuario, desde)?;
     let ultima = recibidas.iter().map(|r| r.fecha().timestamp()).max();
 
     let antes = historial(&estado, &carpeta.0)?.as_ref().map_or(0, Vec::len);
@@ -272,11 +274,39 @@ fn sincronizar(
     })
 }
 
+#[tauri::command]
+fn cuenta(carpeta: tauri::State<Carpeta>) -> Option<String> {
+    sesion::cuenta(&carpeta.0)
+}
+
+#[tauri::command(async)]
+fn iniciar_sesion(app: tauri::AppHandle, carpeta: tauri::State<Carpeta>) -> Result<(), String> {
+    let direccion = sesion::empezar(&carpeta.0)?;
+    app.opener()
+        .open_url(direccion, None::<&str>)
+        .map_err(|e| format!("No se pudo abrir el navegador: {e}"))
+}
+
+#[tauri::command(async)]
+fn terminar_sesion(
+    enlace: String,
+    carpeta: tauri::State<Carpeta>,
+) -> Result<Option<String>, String> {
+    sesion::terminar(&carpeta.0, &enlace)
+}
+
+#[tauri::command]
+fn cerrar_sesion(carpeta: tauri::State<Carpeta>) -> Result<(), String> {
+    sesion::cerrar(&carpeta.0)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_deep_link::init())
         .manage(Historial::default())
         .setup(|app| {
             let carpeta = if cfg!(target_os = "android") {
@@ -292,7 +322,11 @@ pub fn run() {
             resumen,
             escuchas,
             importar,
-            sincronizar
+            sincronizar,
+            cuenta,
+            iniciar_sesion,
+            terminar_sesion,
+            cerrar_sesion
         ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar la aplicación");
