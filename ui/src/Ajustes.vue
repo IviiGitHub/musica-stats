@@ -1,5 +1,4 @@
 <script setup>
-import { ref } from 'vue'
 import { numero } from './formato'
 import { usuario } from './listenbrainz'
 import { TEMAS, tema } from './temas'
@@ -9,9 +8,7 @@ defineProps({
   progreso: { type: Object, default: null },
   ocupado: Boolean,
 })
-defineEmits(['importar', 'conectar', 'sincronizar'])
-
-const escrito = ref('')
+defineEmits(['importar', 'iniciar', 'salir', 'sincronizar'])
 </script>
 
 <template>
@@ -39,21 +36,14 @@ const escrito = ref('')
       <button class="principal ancho" :disabled="ocupado" @click="$emit('sincronizar')">
         Sincronizar ahora
       </button>
-      <button class="ancho" :disabled="ocupado" @click="$emit('conectar', '')">Desconectar</button>
+      <button class="ancho" :disabled="ocupado" @click="$emit('salir')">Cerrar sesión</button>
     </template>
-    <form v-else @submit.prevent="escrito.trim() && $emit('conectar', escrito.trim())">
-      <p class="suave">Con tu nombre de usuario, la app trae lo que vas escuchando.</p>
-      <input
-        v-model="escrito"
-        class="ancho"
-        placeholder="Usuario de ListenBrainz"
-        aria-label="Usuario de ListenBrainz"
-        autocapitalize="off"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <button class="principal ancho" :disabled="ocupado || !escrito.trim()">Conectar</button>
-    </form>
+    <template v-else>
+      <p class="suave">Iniciá sesión para que la app traiga lo que vas escuchando.</p>
+      <button class="principal ancho" :disabled="ocupado" @click="$emit('iniciar')">
+        Iniciar sesión
+      </button>
+    </template>
   </div>
 
   <h2>Tema</h2>
@@ -63,22 +53,12 @@ const escrito = ref('')
 
   <div class="tarjeta destacada privacidad">
     <strong>Tu historial es tuyo</strong>
-    <p class="suave">Tus datos se guardan en este teléfono. Si conectás ListenBrainz, se le envía tu nombre de
-      usuario para descargar tus escuchas, que allí son públicas.</p>
+    <p class="suave">Tus datos se guardan en este teléfono. Si iniciás sesión, la app le pide a ListenBrainz tus
+      escuchas, que allí son públicas.</p>
   </div>
 </template>
 
 <style scoped>
-input {
-  box-sizing: border-box;
-  margin-top: 0.75rem;
-  font: inherit;
-  color: var(--texto);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  padding: 0.6rem 0.75rem;
-}
 .tarjeta button {
   margin-top: 0.75rem;
 }

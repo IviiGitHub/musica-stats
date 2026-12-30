@@ -3,3 +3,5 @@
 /ui/node_modules/
 /ui/dist/
 /src-tauri/gen/
+# Credenciales de la app en MusicBrainz. No se suben.
+/src-tauri/oauth.env
