@@ -2,6 +2,7 @@
 name = "musica-stats-ui"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
 
 [lib]
 name = "musica_stats_ui_lib"
