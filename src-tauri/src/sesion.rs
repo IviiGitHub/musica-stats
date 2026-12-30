@@ -96,7 +96,11 @@ pub fn terminar(carpeta: &Path, enlace: &str) -> Result<Option<String>, String> 
     let (cliente, secreto) = credenciales()?;
     let agente: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(20)))
-        .user_agent(concat!("musica-stats/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!(
+            "musica-stats/",
+            env!("CARGO_PKG_VERSION"),
+            " ( https://github.com/IviiGitHub/musica-stats )"
+        ))
         .build()
         .into();
     let fallo = |e: ureq::Error| format!("No se pudo iniciar sesión: {e}");

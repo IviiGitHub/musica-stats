@@ -22,7 +22,11 @@ fn codificar(texto: &str) -> String {
 pub fn descargar(usuario: &str, desde: Option<i64>) -> Result<Vec<Reproduccion>, String> {
     let agente: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(20)))
-        .user_agent(concat!("musica-stats/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!(
+            "musica-stats/",
+            env!("CARGO_PKG_VERSION"),
+            " ( https://github.com/IviiGitHub/musica-stats )"
+        ))
         .build()
         .into();
     let base = format!(
