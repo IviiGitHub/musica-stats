@@ -23,7 +23,13 @@ export async function cerrarSesion() {
   usuario.value = ''
 }
 
+const CADA_CUANTO = 10 * 60 * 1000
+
+export const tocaSincronizar = () =>
+  Date.now() - Number(localStorage.getItem('intentoLB')) > CADA_CUANTO
+
 export async function sincronizarAhora() {
+  localStorage.setItem('intentoLB', Date.now())
   const desde = Number(localStorage.getItem('ultimaLB')) || null
   const { nuevas, ultima } = await invoke('sincronizar', { desde })
   if (ultima) localStorage.setItem('ultimaLB', ultima)

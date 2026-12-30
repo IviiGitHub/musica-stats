@@ -9,6 +9,7 @@ use musica_stats::importadores::spotify;
 use musica_stats::ranking::{
     es_escucha, filtrar, minutos_por_anio, minutos_por_dia, top_albumes, top_albumes_por_tiempo,
     top_artistas, top_artistas_por_tiempo, top_canciones, top_canciones_por_tiempo, total_minutos,
+    ultimas,
 };
 use musica_stats::repositorio::{Repositorio, sqlite::RepositorioSqlite};
 use serde::Serialize;
@@ -129,6 +130,23 @@ fn escuchas(
         .collect();
     lista.sort_by_key(|e| e.fecha);
     Ok(lista)
+}
+
+#[tauri::command(async)]
+fn ultimas_escuchas(
+    n: usize,
+    estado: tauri::State<Historial>,
+    carpeta: tauri::State<Carpeta>,
+) -> Result<Vec<Escucha>, String> {
+    let guardado = historial(&estado, &carpeta.0)?;
+    Ok(ultimas(guardado.as_deref().unwrap_or_default(), n)
+        .iter()
+        .map(|r| Escucha {
+            fecha: r.fecha().timestamp_millis(),
+            cancion: r.cancion().to_string(),
+            artista: r.artista().to_string(),
+        })
+        .collect())
 }
 
 // Los argumentos son los campos que manda la pantalla más los dos estados que inyecta Tauri.
@@ -321,6 +339,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             resumen,
             escuchas,
+            ultimas_escuchas,
             importar,
             sincronizar,
             cuenta,

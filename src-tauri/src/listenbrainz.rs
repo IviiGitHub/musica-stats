@@ -49,6 +49,13 @@ pub fn descargar(usuario: &str, desde: Option<i64>) -> Result<Vec<Reproduccion>,
             .body_mut()
             .read_to_string()
             .map_err(|e| format!("No se pudo leer la respuesta: {e}"))?;
+        // A veces, en vez de los datos llega una página que pide verificar el navegador.
+        if texto.trim_start().starts_with('<') {
+            return Err(
+                "ListenBrainz frenó la consulta con un control contra bots. Probá más tarde."
+                    .to_string(),
+            );
+        }
         let pagina = listenbrainz::importar(&texto)
             .map_err(|e| format!("ListenBrainz respondió algo inesperado: {e}"))?;
 

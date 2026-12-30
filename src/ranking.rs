@@ -129,6 +129,14 @@ pub fn total_minutos(reproducciones: &[Reproduccion]) -> u64 {
         / 60_000
 }
 
+pub fn ultimas(reproducciones: &[Reproduccion], n: usize) -> Vec<Reproduccion> {
+    let mut ordenadas = reproducciones.to_vec();
+    ordenadas.sort_by_key(|r| r.fecha());
+    ordenadas.reverse();
+    ordenadas.truncate(n);
+    ordenadas
+}
+
 pub fn minutos_por_dia(
     reproducciones: &[Reproduccion],
     zona: FixedOffset,
@@ -365,5 +373,21 @@ mod tests {
             minutos_por_dia(&historial, argentina),
             vec![(dia(28), 1), (dia(29), 1)]
         );
+    }
+
+    #[test]
+    fn ultimas_devuelve_las_mas_nuevas_primero() {
+        let tema = |segundos, nombre: &str| {
+            Reproduccion::new(
+                Servicio::Spotify,
+                DateTime::from_timestamp(segundos, 0).unwrap(),
+                nombre.to_string(),
+                "A".to_string(),
+            )
+        };
+        let historial = [tema(2, "B"), tema(3, "C"), tema(1, "A")];
+
+        assert_eq!(ultimas(&historial, 2), [tema(3, "C"), tema(2, "B")]);
+        assert_eq!(ultimas(&historial, 10).len(), 3);
     }
 }

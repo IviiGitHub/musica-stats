@@ -9,7 +9,7 @@ import Inicio from './Inicio.vue'
 import Rankings from './Rankings.vue'
 import Soles from './Soles.vue'
 import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link'
-import { cerrarSesion, leerCuenta, sincronizarAhora, terminarSesion, usuario } from './listenbrainz'
+import { cerrarSesion, leerCuenta, sincronizarAhora, terminarSesion, tocaSincronizar, usuario } from './listenbrainz'
 import { tema } from './temas'
 
 const SIN_FILTROS = { anio: null, plataforma: null, salteadas: false, puestos: 10 }
@@ -139,7 +139,8 @@ onMounted(async () => {
     await leerCuenta()
     // Si Android cerró la app durante el inicio de sesión, el enlace llega al abrirla.
     await volverDeSesion(await getCurrent())
-    if (usuario.value) sincronizar(false)
+    // Al abrir, como mucho una vez cada 10 minutos, para no cargar al servidor.
+    if (usuario.value && tocaSincronizar()) sincronizar(false)
   })
   dejarDeRecibir = await onOpenUrl(volverDeSesion)
   dejarDeEscuchar = await listen('progreso', ({ payload }) => {
