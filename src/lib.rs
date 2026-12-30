@@ -3,8 +3,11 @@ pub fn add(left: u64, right: u64) -> u64 {
 }
 
 pub mod dominio;
+pub mod filtro;
 pub mod importadores;
-
+pub mod ranking;
+pub mod repositorio;
+pub mod schema;
 
 #[cfg(test)]
 mod tests {

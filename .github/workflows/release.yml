@@ -1,0 +1,35 @@
+name: Release
+
+# Al llegar cambios a main: repite la CI y, si la versión de Cargo.toml
+# todavía no fue publicada, crea el tag y el release.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publicar:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear release si la versión es nueva
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version ya existe, no se publica nada"
+          else
+            gh release create "v$version" --target "$GITHUB_SHA" --generate-notes
+          fi
