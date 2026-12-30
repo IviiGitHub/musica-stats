@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { compacto, numero } from './formato'
 import GraficoPeriodo from './GraficoPeriodo.vue'
+import Ultimas from './Ultimas.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -33,6 +34,7 @@ const rango = computed(() => {
       <h2>No escuchaste nada en este período</h2>
       <p class="suave">Si escuchaste música, importá un historial más nuevo desde Ajustes.</p>
     </div>
+    <Ultimas v-if="!resumen.total" :historial="historial" />
     <template v-else>
     <div class="tarjeta destacada">
       <p class="suave">{{
@@ -61,6 +63,8 @@ const rango = computed(() => {
       :desde="desde"
       :periodo="periodo"
     />
+
+    <Ultimas :historial="historial" />
 
     <h2>Tus número uno</h2>
     <div v-if="resumen.artistas.length" class="tarjeta uno">
